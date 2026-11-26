@@ -3,24 +3,28 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <meta name="description" content="Esquemas eléctricos y diagramas técnicos del cañón de Gauss HL-EAD de dos etapas: esquema completo, placa de filtrado, fuente de alimentación, módulo de bobina y control de LEDs.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://www.google-analytics.com https://www.googletagmanager.com; connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://stats.g.doubleclick.net;">
   <title>HL-EAD · Esquemas</title>
-  <link rel="icon" href="Imagenes/icono.png" type="image/x-icon">
+  <link rel="icon" href="Imagenes/icono.png" type="image/png">
   <link rel="stylesheet" href="styles.css">
+
+  <!-- Google Analytics (ubicado correctamente dentro de head) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-1878DQW9YW"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-1878DQW9YW');
+  </script>
 </head>
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-1878DQW9YW"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-1878DQW9YW');
-</script>
 <body>
 
   <!-- =================== HEADER =================== -->
   <header id="topbar">
     <a href="index.html" class="logo-link">
       <div id="topbar-left">
-        <img src="Imagenes/ABR-G.svg" alt="Logo" class="logo">
+        <img src="Imagenes/ABR-G.svg" alt="Logo HL-EAD" class="logo">
         <div class="brand">
           <span class="brand-title">⚡ HL-EAD</span>
           <span class="brand-sub">Sistema de dos etapas</span>
@@ -29,20 +33,20 @@
     </a>
     <div id="topbar-actions">
       <a href="index.html" class="btn-nav">
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
           <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
           <polyline points="9 22 9 12 15 12 15 22"/>
         </svg> Home
       </a>
-      <a href="esquemas.html" class="btn-nav active">
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <a href="esquemas.html" class="btn-nav active" aria-current="page">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
           <polygon points="12 2 2 7 12 12 22 7 12 2"/>
           <polyline points="2 17 12 22 22 17"/>
           <polyline points="2 12 12 17 22 12"/>
         </svg> Esquemas
       </a>
       <a href="bom.html" class="btn-nav">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
           <polyline points="14 2 14 8 20 8"/>
           <line x1="16" y1="13" x2="8" y2="13"/>
@@ -51,7 +55,7 @@
         </svg> BOM
       </a>
       <a href="equipo.html" class="btn-nav">
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
           <circle cx="9" cy="7" r="4"/>
           <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
@@ -59,7 +63,7 @@
         </svg> Equipo
       </a>
       <a href="calculadora.html" class="btn-nav">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="2" width="18" height="20" rx="2.5"/>
           <rect x="6" y="5" width="12" height="4" rx="1" fill="currentColor" fill-opacity="0.25"/>
           <circle cx="8" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/>
@@ -74,19 +78,19 @@
   <!-- =================== NAV MÓVIL =================== -->
   <div id="mobile-nav">
     <a href="index.html" class="mnbtn">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
         <polyline points="9 22 9 12 15 12 15 22"/>
       </svg><span>Home</span>
     </a>
-    <a href="esquemas.html" class="mnbtn active">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <a href="esquemas.html" class="mnbtn active" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <polygon points="12 2 2 7 12 12 22 7 12 2"/>
         <polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>
       </svg><span>Esquemas</span>
     </a>
     <a href="bom.html" class="mnbtn">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
         <polyline points="14 2 14 8 20 8"/>
         <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
@@ -94,13 +98,13 @@
       </svg><span>BOM</span>
     </a>
     <a href="equipo.html" class="mnbtn">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
         <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
         <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
       </svg><span>Equipo</span>
     </a>
     <a href="calculadora.html" class="mnbtn">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="4" y="2" width="16" height="20" rx="2.5"/>
         <rect x="7" y="5" width="10" height="4" rx="1" fill="currentColor" fill-opacity="0.2"/>
         <circle cx="8.5" cy="12" r="0.9" fill="currentColor"/><circle cx="12" cy="12" r="0.9" fill="currentColor"/>
@@ -111,33 +115,54 @@
   </div>
 
   <!-- =================== CONTENIDO =================== -->
-  <div class="container">
+  <main class="container" id="esquemas-main">
 
     <div class="section-header">
       <h1>Planos del Sistema</h1>
       <p>Documentación técnica y diagramas de flujo del Cañón de Gauss</p>
     </div>
 
-    <div class="tabs-nav">
-      <!-- FIX: pasar `this` explícitamente en lugar de depender de `event.currentTarget` -->
-      <button type="button" class="tab-btn active" onclick="switchTab('full', this)">Esquema Completo</button>
-      <button type="button" class="tab-btn" onclick="switchTab('sections', this)">Planos Seccionales</button>
+    <div class="tabs-nav" role="tablist" aria-label="Vistas de planos del sistema">
+      <button type="button"
+              id="tab-btn-full"
+              class="tab-btn active"
+              role="tab"
+              aria-selected="true"
+              aria-controls="tab-full"
+              data-tab="full">Esquema Completo</button>
+      <button type="button"
+              id="tab-btn-sections"
+              class="tab-btn"
+              role="tab"
+              aria-selected="false"
+              aria-controls="tab-sections"
+              tabindex="-1"
+              data-tab="sections">Planos Seccionales</button>
     </div>
 
-    <div id="tab-full" class="tab-content active">
+    <div id="tab-full" class="tab-content active" role="tabpanel" aria-labelledby="tab-btn-full">
       <div class="full-schem-wrap">
-        <div class="full-preview-box" onclick="openPZ('Esquema Completo', 'esquemas/esquema-completo.svg')">
+        <div class="full-preview-box"
+             role="button"
+             tabindex="0"
+             aria-label="Ampliar Esquema Completo"
+             data-pz-title="Esquema Completo"
+             data-pz-src="esquemas/esquema-completo.svg">
           <img src="esquemas/esquema-completo.svg" alt="Esquema General HL-EAD"
                draggable="false" decoding="async">
         </div>
-        <!-- (eliminado div.action-bar vacío) -->
       </div>
     </div>
 
-    <div id="tab-sections" class="tab-content">
+    <div id="tab-sections" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-sections" hidden>
       <div class="sec-grid">
 
-        <div class="sec-card" onclick="openPZ('Placa de filtrado', 'esquemas/placa-de-filtrado.svg')">
+        <div class="sec-card"
+             role="button"
+             tabindex="0"
+             aria-label="Ampliar Placa de filtrado"
+             data-pz-title="Placa de filtrado"
+             data-pz-src="esquemas/placa-de-filtrado.svg">
           <div class="sec-title">
             <span>Placa de filtrado</span>
             <span class="sec-title-zoom">Click para Zoom</span>
@@ -148,7 +173,12 @@
           </div>
         </div>
 
-        <div class="sec-card" onclick="openPZ('Fuente de alimentacion', 'esquemas/fuente-de-alimentacion.svg')">
+        <div class="sec-card"
+             role="button"
+             tabindex="0"
+             aria-label="Ampliar Fuente de alimentación"
+             data-pz-title="Fuente de alimentacion"
+             data-pz-src="esquemas/fuente-de-alimentacion.svg">
           <div class="sec-title">
             <span>Fuente de alimentacion</span>
             <span class="sec-title-zoom">Click para Zoom</span>
@@ -159,7 +189,12 @@
           </div>
         </div>
 
-        <div class="sec-card" onclick="openPZ('Módulo de aceleración de bobina', 'esquemas/modulo-bobina.svg')">
+        <div class="sec-card"
+             role="button"
+             tabindex="0"
+             aria-label="Ampliar Módulo de aceleración de bobina"
+             data-pz-title="Módulo de aceleración de bobina"
+             data-pz-src="esquemas/modulo-bobina.svg">
           <div class="sec-title">
             <span>Módulo de aceleración de bobina</span>
             <span class="sec-title-zoom">Click para Zoom</span>
@@ -170,7 +205,12 @@
           </div>
         </div>
 
-        <div class="sec-card" onclick="openPZ('Placa de control LEDs', 'esquemas/placa-para-leds.svg')">
+        <div class="sec-card"
+             role="button"
+             tabindex="0"
+             aria-label="Ampliar Placa de control LEDs"
+             data-pz-title="Placa de control LEDs"
+             data-pz-src="esquemas/placa-para-leds.svg">
           <div class="sec-title">
             <span>Placa de control LEDs</span>
             <span class="sec-title-zoom">Click para Zoom</span>
@@ -184,297 +224,469 @@
       </div>
     </div>
 
-  </div>
+  </main>
 
   <!-- =================== VISOR MODAL =================== -->
-  <div id="pz-viewer" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Visor de esquemas">
+  <div id="pz-viewer" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="pz-title">
     <div id="pz-topbar">
       <div id="pz-title">ESQUEMA TÉCNICO</div>
       <div id="pz-controls">
-        <button type="button" class="pz-btn" onclick="zoomOut()" title="Alejar" aria-label="Alejar">−</button>
-        <button type="button" class="pz-btn" onclick="zoomIn()" title="Acercar" aria-label="Acercar">+</button>
-        <button type="button" class="pz-btn" onclick="resetZoom()" title="Ajustar a pantalla">1:1</button>
-        <button type="button" class="pz-btn pz-close-btn" onclick="closePZ()" title="Cerrar" aria-label="Cerrar">✕</button>
+        <button type="button" id="pz-btn-out" class="pz-btn" title="Alejar (−)" aria-label="Alejar">−</button>
+        <button type="button" id="pz-btn-in" class="pz-btn" title="Acercar (+)" aria-label="Acercar">+</button>
+        <button type="button" id="pz-btn-reset" class="pz-btn" title="Ajustar a pantalla (0)" aria-label="Ajustar a pantalla">1:1</button>
+        <button type="button" id="pz-btn-close" class="pz-btn pz-close-btn" title="Cerrar (Esc)" aria-label="Cerrar">✕</button>
       </div>
     </div>
 
     <div id="pz-stage">
       <div id="pz-content">
-        <!-- FIX: draggable=false evita el drag nativo que rompía el pan -->
-        <img id="pz-img" src="esquemas/esquema-completo.svg" alt="Esquema ampliado" draggable="false">
+        <img id="pz-img" alt="Esquema ampliado" draggable="false">
       </div>
+      <p id="pz-error" role="alert" hidden style="color: var(--amber, #ff8c2a); text-align: center; padding: 1.5rem; font-weight: 600;">
+        No se pudo cargar el esquema solicitado. Verifica la ruta del archivo SVG.
+      </p>
     </div>
 
     <div id="pz-zoom-bar">
-      <span id="pz-zoom-val">100%</span>
+      <span id="pz-zoom-val" aria-live="polite">100%</span>
     </div>
   </div>
 
   <script>
-    // ==========================================================
-    // 1. PESTAÑAS — sin depender de `event.currentTarget`
-    // ==========================================================
-    function switchTab(tabId, btn) {
-      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      const tab = document.getElementById('tab-' + tabId);
-      if (tab) tab.classList.add('active');
-      if (btn) btn.classList.add('active');
-    }
-    window.switchTab = switchTab;
+    (function() {
+      'use strict';
 
-    // ==========================================================
-    // 2. VISOR PAN & ZOOM
-    // ==========================================================
-    const pz       = document.getElementById('pz-viewer');
-    const pzTitle  = document.getElementById('pz-title');
-    const pzImg    = document.getElementById('pz-img');
-    const zVal     = document.getElementById('pz-zoom-val');
-    const pzStage  = document.getElementById('pz-stage');
+      // ==========================================================
+      // 1. PESTAÑAS (WAI-ARIA Tablist + Teclado)
+      // ==========================================================
+      const tablist = document.querySelector('.tabs-nav');
+      const tabButtons = Array.from(document.querySelectorAll('.tab-btn'));
+      const tabPanels = Array.from(document.querySelectorAll('.tab-content'));
 
-    // FIX #2: evitar drag nativo de la imagen (rompía el pan)
-    pzImg.draggable = false;
-    pzImg.addEventListener('dragstart', e => e.preventDefault());
+      function switchTab(tabId, focusTab = false) {
+        tabPanels.forEach(panel => {
+          const isMatch = panel.id === 'tab-' + tabId;
+          panel.classList.toggle('active', isMatch);
+          panel.hidden = !isMatch;
+        });
 
-    // FIX #17: desactivar gestos del navegador en el stage
-    pzStage.style.touchAction = 'none';
-
-    // Estado del visor
-    let scale = 1, minScale = 1;
-    let pX = 0, pY = 0;
-    let imgW = 0, imgH = 0;            // cacheado (optimización #12)
-    let isDrag = false, sX = 0, sY = 0;
-
-    // ---------- Abrir / cerrar ----------
-    function openPZ(title, src) {
-      if (!title || !src) return;
-      pzTitle.textContent = String(title).toUpperCase();
-      pz.style.display = 'flex';
-      pz.setAttribute('aria-hidden', 'false');
-
-      const ready = () => {
-        if (pz.style.display !== 'flex') return;
-        imgW = pzImg.naturalWidth  || 800;
-        imgH = pzImg.naturalHeight || 600;
-        calculateMinScale();
-        resetZoom();
-      };
-
-      // FIX #8: reutilizar carga si es la misma imagen
-      if (pzImg.dataset.loaded === '1' && pzImg.getAttribute('src') === src
-          && pzImg.naturalWidth > 0) {
-        ready();
-        return;
+        tabButtons.forEach(btn => {
+          const isMatch = btn.dataset.tab === tabId;
+          btn.classList.toggle('active', isMatch);
+          btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+          btn.tabIndex = isMatch ? 0 : -1;
+          if (isMatch && focusTab) btn.focus();
+        });
       }
-      pzImg.dataset.loaded = '0';
-      pzImg.onload  = () => { pzImg.dataset.loaded = '1'; ready(); };
-      pzImg.onerror = () => console.warn('No se pudo cargar la imagen:', src);
-      pzImg.src = src;
 
-      // FIX #7: por si estaba en caché y `onload` no vuelve a dispararse
-      if (pzImg.complete && pzImg.naturalWidth > 0) {
-        pzImg.dataset.loaded = '1';
-        ready();
+      if (tablist) {
+        tablist.addEventListener('click', e => {
+          const btn = e.target.closest('.tab-btn');
+          if (!btn || !btn.dataset.tab) return;
+          switchTab(btn.dataset.tab, false);
+        });
+
+        tablist.addEventListener('keydown', e => {
+          const currentIdx = tabButtons.indexOf(document.activeElement);
+          if (currentIdx === -1) return;
+
+          let nextIdx = null;
+          if (e.key === 'ArrowRight') nextIdx = (currentIdx + 1) % tabButtons.length;
+          else if (e.key === 'ArrowLeft') nextIdx = (currentIdx - 1 + tabButtons.length) % tabButtons.length;
+          else if (e.key === 'Home') nextIdx = 0;
+          else if (e.key === 'End') nextIdx = tabButtons.length - 1;
+
+          if (nextIdx !== null) {
+            e.preventDefault();
+            switchTab(tabButtons[nextIdx].dataset.tab, true);
+          }
+        });
       }
-    }
 
-    function closePZ() {
-      pz.style.display = 'none';
-      pz.setAttribute('aria-hidden', 'true');
-      isDrag = false;
-    }
-    window.openPZ  = openPZ;
-    window.closePZ = closePZ;
+      // ==========================================================
+      // 2. VISOR PAN & ZOOM
+      // ==========================================================
+      const mainContainer = document.getElementById('esquemas-main');
+      const pz            = document.getElementById('pz-viewer');
+      const pzTitle       = document.getElementById('pz-title');
+      const pzImg         = document.getElementById('pz-img');
+      const pzError       = document.getElementById('pz-error');
+      const zVal          = document.getElementById('pz-zoom-val');
+      const pzStage       = document.getElementById('pz-stage');
 
-    // ---------- Cálculos ----------
-    function calculateMinScale() {
-      const sw = pzStage.clientWidth;
-      const sh = pzStage.clientHeight;
-      minScale = Math.min((sw * 0.92) / imgW, (sh * 0.80) / imgH);
-      if (!isFinite(minScale) || minScale <= 0) minScale = 1;  // FIX #6
-    }
+      const btnOut        = document.getElementById('pz-btn-out');
+      const btnIn         = document.getElementById('pz-btn-in');
+      const btnReset      = document.getElementById('pz-btn-reset');
+      const btnClose      = document.getElementById('pz-btn-close');
 
-    function clampPan() {
-      const sw = pzStage.clientWidth;
-      const sh = pzStage.clientHeight;
-      const sW = imgW * scale;
-      const sH = imgH * scale;
-      if (sW > sw) {
-        const max = (sW - sw) / 2;
-        pX = Math.max(-max, Math.min(max, pX));
-      } else pX = 0;
-      if (sH > sh) {
-        const max = (sH - sh) / 2;
-        pY = Math.max(-max, Math.min(max, pY));
-      } else pY = 0;
-    }
+      pzImg.draggable = false;
+      pzImg.addEventListener('dragstart', e => e.preventDefault());
+      pzStage.style.touchAction = 'none';
 
-    // Optimización #11: no reescribir el texto si no cambió
-    let _lastPct = '';
-    function updateTrsf(smooth) {
-      clampPan();
-      pzImg.style.transition = smooth
-        ? 'transform 0.22s cubic-bezier(0.25, 1, 0.5, 1)'
-        : 'none';
-      // Optimización #14: translate3d → compositor GPU
-      pzImg.style.transform = `translate3d(${pX}px, ${pY}px, 0) scale(${scale})`;
+      // Estado del visor
+      let scale = 1, minScale = 1;
+      let pX = 0, pY = 0;
+      let imgW = 0, imgH = 0;
+      let isDrag = false, sX = 0, sY = 0;
+      let lastFocusedEl = null;
 
-      const pct = Math.round((scale / minScale) * 100) + '%';
-      if (pct !== _lastPct) {
-        _lastPct = pct;
-        zVal.textContent = pct;
+      function isViewerOpen() {
+        return pz.style.display === 'flex';
       }
-    }
 
-    function resetZoom() {
-      scale = minScale;
-      pX = 0; pY = 0;
-      updateTrsf(true);
-    }
-    window.resetZoom = resetZoom;
+      // ---------- Abrir / Cerrar ----------
+      function openPZ(title, src, triggerEl) {
+        if (!title || !src) return;
+        lastFocusedEl = triggerEl || document.activeElement;
 
-    // Zoom a un punto arbitrario del stage (mx,my = relativo al centro del stage)
-    function applyZoomAt(factor, mx, my, smooth) {
-      const newScale = Math.max(minScale, Math.min(scale * factor, minScale * 8));
-      const k = newScale / scale;
-      if (k === 1) return;
-      pX = mx - k * (mx - pX);
-      pY = my - k * (my - pY);
-      scale = newScale;
-      updateTrsf(smooth);
-    }
+        pzTitle.textContent = String(title).toUpperCase();
+        pzError.hidden = true;
+        pzImg.hidden = false;
 
-    // Botones +/− → zoom al centro del stage
-    function zoomIn()  { applyZoomAt(1.30, 0, 0, true); }
-    function zoomOut() { applyZoomAt(1 / 1.30, 0, 0, true); }
-    window.zoomIn  = zoomIn;
-    window.zoomOut = zoomOut;
+        pz.style.display = 'flex';
+        pz.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
 
-    // ---------- Mouse: pan ----------
-    pzStage.addEventListener('mousedown', e => {
-      if (e.button !== 0) return;
-      e.preventDefault();
-      isDrag = true;
-      sX = e.clientX - pX;
-      sY = e.clientY - pY;
-      pzStage.classList.add('dragging');
-    });
+        btnClose.focus();
 
-    window.addEventListener('mousemove', e => {
-      if (!isDrag) return;
-      pX = e.clientX - sX;
-      pY = e.clientY - sY;
-      updateTrsf(false);
-    });
+        const ready = () => {
+          if (!isViewerOpen()) return;
+          imgW = pzImg.naturalWidth  || 800;
+          imgH = pzImg.naturalHeight || 600;
+          calculateMinScale();
+          resetZoom();
+        };
 
-    window.addEventListener('mouseup', () => {
-      if (!isDrag) return;
-      isDrag = false;
-      pzStage.classList.remove('dragging');
-    });
-
-    // ---------- Rueda: zoom en el cursor (optimización #13) ----------
-    let _wheelRAF = 0, _wheelDelta = 0, _wheelCX = 0, _wheelCY = 0;
-    pz.addEventListener('wheel', e => {
-      // FIX #3: no interferir con la topbar
-      if (e.target.closest('#pz-topbar')) return;
-      e.preventDefault();
-
-      _wheelDelta += e.deltaY;
-      _wheelCX = e.clientX;
-      _wheelCY = e.clientY;
-
-      if (_wheelRAF) return;
-      _wheelRAF = requestAnimationFrame(() => {
-        _wheelRAF = 0;
-        if (!_wheelDelta) return;
-        // Rueda exponencial (más suave en trackpads)
-        const factor = Math.exp(-_wheelDelta * 0.0015);
-        _wheelDelta = 0;
-
-        const r = pzStage.getBoundingClientRect();
-        const mx = _wheelCX - r.left - r.width  / 2;
-        const my = _wheelCY - r.top  - r.height / 2;
-        applyZoomAt(factor, mx, my, true);
-      });
-    }, { passive: false });
-
-    // ---------- Touch: pan + pinch centrado (FIX #4) ----------
-    let lastDist = 0, lastMidX = 0, lastMidY = 0;
-
-    const touchDist = (a, b) =>
-      Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-
-    pzStage.addEventListener('touchstart', e => {
-      if (e.touches.length === 2) {
-        e.preventDefault();
-        lastDist = touchDist(e.touches[0], e.touches[1]);
-        lastMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-        lastMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-        isDrag = false;
-      } else if (e.touches.length === 1) {
-        isDrag = true;
-        sX = e.touches[0].clientX - pX;
-        sY = e.touches[0].clientY - pY;
-      }
-    }, { passive: false });
-
-    pzStage.addEventListener('touchmove', e => {
-      if (e.touches.length === 2) {
-        e.preventDefault();
-        const d = touchDist(e.touches[0], e.touches[1]);
-        if (lastDist > 0) {
-          const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-          const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-          const r = pzStage.getBoundingClientRect();
-          const mx0 = lastMidX - r.left - r.width  / 2;
-          const my0 = lastMidY - r.top  - r.height / 2;
-          const mx1 = midX     - r.left - r.width  / 2;
-          const my1 = midY     - r.top  - r.height / 2;
-
-          let k = d / lastDist;
-          const newScale = Math.max(minScale, Math.min(scale * k, minScale * 8));
-          k = newScale / scale;
-
-          // Fórmula correcta: preserva el punto de la imagen bajo el pinch
-          pX = mx1 - k * (mx0 - pX);
-          pY = my1 - k * (my0 - pY);
-          scale = newScale;
-          updateTrsf(false);
-
-          lastMidX = midX;
-          lastMidY = midY;
+        if (pzImg.dataset.loaded === '1' && pzImg.getAttribute('src') === src && pzImg.naturalWidth > 0) {
+          ready();
+          return;
         }
-        lastDist = d;
-      } else if (e.touches.length === 1 && isDrag) {
-        pX = e.touches[0].clientX - sX;
-        pY = e.touches[0].clientY - sY;
-        updateTrsf(false);
+
+        pzImg.dataset.loaded = '0';
+        pzImg.onload = () => {
+          pzImg.dataset.loaded = '1';
+          ready();
+        };
+        pzImg.onerror = () => {
+          pzImg.dataset.loaded = '0';
+          pzImg.hidden = true;
+          pzError.hidden = false;
+          zVal.textContent = '--';
+        };
+        pzImg.src = src;
+
+        if (pzImg.complete && pzImg.naturalWidth > 0) {
+          pzImg.dataset.loaded = '1';
+          ready();
+        }
       }
-    }, { passive: false });
 
-    pzStage.addEventListener('touchend', e => {
-      if (e.touches.length < 2) lastDist = 0;
-      if (e.touches.length === 0) isDrag = false;
-    });
+      function closePZ() {
+        if (!isViewerOpen()) return;
+        pz.style.display = 'none';
+        pz.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+        isDrag = false;
+        lastDist = 0;
 
-    // ---------- Teclado ----------
-    window.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && pz.style.display === 'flex') closePZ();
-    });
+        if (lastFocusedEl && typeof lastFocusedEl.focus === 'function' && document.contains(lastFocusedEl)) {
+          lastFocusedEl.focus();
+        }
+        lastFocusedEl = null;
+      }
 
-    // ---------- Resize (optimización #15) ----------
-    let _resizeRAF = 0;
-    window.addEventListener('resize', () => {
-      if (pz.style.display !== 'flex') return;
-      if (_resizeRAF) return;
-      _resizeRAF = requestAnimationFrame(() => {
-        _resizeRAF = 0;
-        calculateMinScale();
-        if (scale < minScale) scale = minScale;
+      // Delegación para abrir planos con clic o teclado (Enter / Espacio)
+      if (mainContainer) {
+        mainContainer.addEventListener('click', e => {
+          const card = e.target.closest('[data-pz-src]');
+          if (!card) return;
+          openPZ(card.dataset.pzTitle, card.dataset.pzSrc, card);
+        });
+
+        mainContainer.addEventListener('keydown', e => {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          const card = e.target.closest('[data-pz-src]');
+          if (!card) return;
+          e.preventDefault();
+          openPZ(card.dataset.pzTitle, card.dataset.pzSrc, card);
+        });
+      }
+
+      btnOut.addEventListener('click', zoomOut);
+      btnIn.addEventListener('click', zoomIn);
+      btnReset.addEventListener('click', resetZoom);
+      btnClose.addEventListener('click', closePZ);
+
+      // ---------- Cálculos ----------
+      function calculateMinScale() {
+        const sw = pzStage.clientWidth;
+        const sh = pzStage.clientHeight;
+        if (sw <= 0 || sh <= 0) {
+          minScale = 1;
+          return;
+        }
+        minScale = Math.min((sw * 0.92) / imgW, (sh * 0.80) / imgH);
+        if (!isFinite(minScale) || minScale <= 0) minScale = 1;
+      }
+
+      function clampPan() {
+        const sw = pzStage.clientWidth;
+        const sh = pzStage.clientHeight;
+        const sW = imgW * scale;
+        const sH = imgH * scale;
+        if (sW > sw) {
+          const max = (sW - sw) / 2;
+          pX = Math.max(-max, Math.min(max, pX));
+        } else {
+          pX = 0;
+        }
+        if (sH > sh) {
+          const max = (sH - sh) / 2;
+          pY = Math.max(-max, Math.min(max, pY));
+        } else {
+          pY = 0;
+        }
+      }
+
+      let _lastPct = '';
+      function updateTrsf(smooth) {
+        clampPan();
+        pzImg.style.transition = smooth
+          ? 'transform 0.22s cubic-bezier(0.25, 1, 0.5, 1)'
+          : 'none';
+        pzImg.style.transform = `translate3d(${pX}px, ${pY}px, 0) scale(${scale})`;
+
+        const pct = Math.round((scale / minScale) * 100) + '%';
+        if (pct !== _lastPct) {
+          _lastPct = pct;
+          zVal.textContent = pct;
+        }
+      }
+
+      function resetZoom() {
+        scale = minScale;
+        pX = 0;
+        pY = 0;
         updateTrsf(true);
+      }
+
+      function applyZoomAt(factor, mx, my, smooth) {
+        const newScale = Math.max(minScale, Math.min(scale * factor, minScale * 8));
+        const k = newScale / scale;
+        if (k === 1) return;
+        pX = mx - k * (mx - pX);
+        pY = my - k * (my - pY);
+        scale = newScale;
+        updateTrsf(smooth);
+      }
+
+      function zoomIn()  { applyZoomAt(1.30, 0, 0, true); }
+      function zoomOut() { applyZoomAt(1 / 1.30, 0, 0, true); }
+
+      function toggleZoomAtClientPoint(clientX, clientY) {
+        if (pzImg.hidden) return;
+        if (scale > minScale * 1.05) {
+          resetZoom();
+        } else {
+          const r = pzStage.getBoundingClientRect();
+          const mx = clientX - r.left - r.width / 2;
+          const my = clientY - r.top  - r.height / 2;
+          applyZoomAt(2.2, mx, my, true);
+        }
+      }
+
+      // ---------- Mouse: Pan + Doble Clic ----------
+      pzStage.addEventListener('mousedown', e => {
+        if (e.button !== 0 || pzImg.hidden) return;
+        e.preventDefault();
+        isDrag = true;
+        sX = e.clientX - pX;
+        sY = e.clientY - pY;
+        pzStage.classList.add('dragging');
       });
-    });
+
+      pzStage.addEventListener('dblclick', e => {
+        e.preventDefault();
+        toggleZoomAtClientPoint(e.clientX, e.clientY);
+      });
+
+      window.addEventListener('mousemove', e => {
+        if (!isDrag) return;
+        pX = e.clientX - sX;
+        pY = e.clientY - sY;
+        updateTrsf(false);
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!isDrag) return;
+        isDrag = false;
+        pzStage.classList.remove('dragging');
+      });
+
+      // ---------- Rueda: Zoom en el cursor ----------
+      let _wheelRAF = 0, _wheelDelta = 0, _wheelCX = 0, _wheelCY = 0;
+      pz.addEventListener('wheel', e => {
+        if (e.target.closest('#pz-topbar') || pzImg.hidden) return;
+        e.preventDefault();
+
+        _wheelDelta += e.deltaY;
+        _wheelCX = e.clientX;
+        _wheelCY = e.clientY;
+
+        if (_wheelRAF) return;
+        _wheelRAF = requestAnimationFrame(() => {
+          _wheelRAF = 0;
+          if (!_wheelDelta) return;
+          const factor = Math.exp(-_wheelDelta * 0.0015);
+          _wheelDelta = 0;
+
+          const r = pzStage.getBoundingClientRect();
+          const mx = _wheelCX - r.left - r.width  / 2;
+          const my = _wheelCY - r.top  - r.height / 2;
+          applyZoomAt(factor, mx, my, true);
+        });
+      }, { passive: false });
+
+      // ---------- Touch: Pan + Pinch + Doble Toque + Transición 2→1 dedo ----------
+      let lastDist = 0, lastMidX = 0, lastMidY = 0;
+      let lastTapTime = 0, lastTapX = 0, lastTapY = 0;
+
+      const touchDist = (a, b) =>
+        Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+
+      pzStage.addEventListener('touchstart', e => {
+        if (pzImg.hidden) return;
+        if (e.touches.length === 2) {
+          e.preventDefault();
+          lastDist = touchDist(e.touches[0], e.touches[1]);
+          lastMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+          lastMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+          isDrag = false;
+        } else if (e.touches.length === 1) {
+          const t = e.touches[0];
+          const now = Date.now();
+          if (now - lastTapTime < 300 && Math.hypot(t.clientX - lastTapX, t.clientY - lastTapY) < 24) {
+            e.preventDefault();
+            lastTapTime = 0;
+            toggleZoomAtClientPoint(t.clientX, t.clientY);
+            return;
+          }
+          lastTapTime = now;
+          lastTapX = t.clientX;
+          lastTapY = t.clientY;
+
+          isDrag = true;
+          sX = t.clientX - pX;
+          sY = t.clientY - pY;
+        }
+      }, { passive: false });
+
+      pzStage.addEventListener('touchmove', e => {
+        if (pzImg.hidden) return;
+        if (e.touches.length === 2) {
+          e.preventDefault();
+          const d = touchDist(e.touches[0], e.touches[1]);
+          if (lastDist > 0) {
+            const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+            const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+            const r = pzStage.getBoundingClientRect();
+            const mx0 = lastMidX - r.left - r.width  / 2;
+            const my0 = lastMidY - r.top  - r.height / 2;
+            const mx1 = midX     - r.left - r.width  / 2;
+            const my1 = midY     - r.top  - r.height / 2;
+
+            let k = d / lastDist;
+            const newScale = Math.max(minScale, Math.min(scale * k, minScale * 8));
+            k = newScale / scale;
+
+            pX = mx1 - k * (mx0 - pX);
+            pY = my1 - k * (my0 - pY);
+            scale = newScale;
+            updateTrsf(false);
+
+            lastMidX = midX;
+            lastMidY = midY;
+          }
+          lastDist = d;
+        } else if (e.touches.length === 1 && isDrag) {
+          e.preventDefault();
+          pX = e.touches[0].clientX - sX;
+          pY = e.touches[0].clientY - sY;
+          updateTrsf(false);
+        }
+      }, { passive: false });
+
+      pzStage.addEventListener('touchend', e => {
+        if (e.touches.length < 2) lastDist = 0;
+        if (e.touches.length === 1) {
+          // Reanuda el desplazamiento fluido si se levanta solo uno de los dos dedos
+          isDrag = true;
+          sX = e.touches[0].clientX - pX;
+          sY = e.touches[0].clientY - pY;
+        } else if (e.touches.length === 0) {
+          isDrag = false;
+        }
+      });
+
+      pzStage.addEventListener('touchcancel', () => {
+        lastDist = 0;
+        isDrag = false;
+      });
+
+      // ---------- Teclado y Focus Trap en el Modal ----------
+      window.addEventListener('keydown', e => {
+        if (!isViewerOpen()) return;
+
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closePZ();
+          return;
+        }
+
+        if (e.key === 'Tab') {
+          const focusables = Array.from(pz.querySelectorAll('button:not([disabled])'));
+          if (focusables.length === 0) return;
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+          return;
+        }
+
+        if (e.ctrlKey || e.metaKey || e.altKey || pzImg.hidden) return;
+
+        if (e.key === '+' || e.key === '=') {
+          e.preventDefault();
+          zoomIn();
+        } else if (e.key === '-' || e.key === '_') {
+          e.preventDefault();
+          zoomOut();
+        } else if (e.key === '0') {
+          e.preventDefault();
+          resetZoom();
+        }
+      });
+
+      // ---------- Resize ----------
+      let _resizeRAF = 0;
+      window.addEventListener('resize', () => {
+        if (!isViewerOpen() || pzImg.hidden) return;
+        if (_resizeRAF) return;
+        _resizeRAF = requestAnimationFrame(() => {
+          _resizeRAF = 0;
+          calculateMinScale();
+          if (scale < minScale) scale = minScale;
+          updateTrsf(true);
+        });
+      });
+
+    })();
   </script>
 
 </body>

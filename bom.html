@@ -4,17 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
   <meta name="description" content="Lista de materiales (BOM) del cañón de Gauss HL-EAD: componentes por proyecto y categoría técnica.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://www.google-analytics.com https://www.googletagmanager.com; connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://stats.g.doubleclick.net;">
   <title>HL-EAD · Lista de Materiales</title>
-  <link rel="icon" href="Imagenes/icono.png" type="image/x-icon">
+  <link rel="icon" href="Imagenes/icono.png" type="image/png">
   <link rel="stylesheet" href="styles.css">
+
+  <!-- Google Analytics (ubicado correctamente dentro de head) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-1878DQW9YW"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-1878DQW9YW');
+  </script>
 </head>
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-1878DQW9YW"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-1878DQW9YW');
-</script>
 <body>
 
   <!-- =================== HEADER =================== -->
@@ -232,7 +235,8 @@
         { ref: 'U2-U6', qty: 5, value: '4017', desc: 'Circuito integrado Contador Johnson (10 salidas)', cat: 'Semiconductores', proyecto: 'Placa de control' }
       ];
 
-      BOM_DATA_RAW.sort((a, b) => a.ref.localeCompare(b.ref, 'es'));
+      // Orden numérico natural para referencias electrónicas (ej. D2 antes que D12)
+      BOM_DATA_RAW.sort((a, b) => a.ref.localeCompare(b.ref, 'es', { numeric: true }));
 
       const PROJECTS   = ['Todos', 'Cañón Gauss', 'Placa de control'];
       const CATEGORIES = ['Todos', ...new Set(BOM_DATA_RAW.map(r => r.cat))];
@@ -243,7 +247,7 @@
       let activeProject  = 'Todos';
       let activeCategory = 'Todos';
 
-      // Cacheo de referencias
+      // Cacheo de referencias DOM
       const el = {
         projectFilter: document.getElementById('bom-project-filter'),
         categoryFilter: document.getElementById('bom-filter-bar'),
@@ -254,9 +258,9 @@
         filterDesc: document.getElementById('bom-filter-desc')
       };
 
-      // Cacheo de filas (data index → <tr>) para filtrar sin tocar DOM.
-      // Refleja el orden de BOM_DATA_RAW porque renderTable() usa el mismo orden.
+      // Cacheo de filas (índice en BOM_DATA_RAW → <tr>) y fila de estado vacío
       let rowRefs = [];
+      let emptyRow = null;
 
       // ────────────────────────────────────────────────────────────
       // Helpers
@@ -268,7 +272,7 @@
       }
 
       // ────────────────────────────────────────────────────────────
-      // Chips: se construyen UNA vez y solo se togglea la clase .on
+      // Chips: se construyen UNA vez y se actualiza .on + aria-pressed
       // ────────────────────────────────────────────────────────────
       const ICON_CANNON = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="10" y="15" width="4" height="1.5" rx="0.5" fill="currentColor" opacity="0.5"/><rect x="3" y="10.5" width="17" height="3" rx="0.75" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="7.5" y="9.5" width="1.8" height="5" rx="0.4" fill="currentColor"/><rect x="11.1" y="9.5" width="1.8" height="5" rx="0.4" fill="currentColor"/><rect x="14.7" y="9.5" width="1.8" height="5" rx="0.4" fill="currentColor"/><rect x="1.5" y="10" width="2" height="4" rx="0.5" fill="currentColor"/><rect x="20.5" y="10.5" width="2" height="3" rx="0.5" fill="currentColor"/></svg>`;
       const ICON_PCB    = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="4.5" cy="6.5" r="0.8" fill="currentColor" opacity="0.5"/><circle cx="19.5" cy="6.5" r="0.8" fill="currentColor" opacity="0.5"/><circle cx="4.5" cy="17.5" r="0.8" fill="currentColor" opacity="0.5"/><circle cx="19.5" cy="17.5" r="0.8" fill="currentColor" opacity="0.5"/><rect x="9" y="9" width="6" height="6" rx="0.5" fill="none" stroke="currentColor" stroke-width="1.2"/><line x1="9" y1="10.5" x2="7" y2="10.5" stroke="currentColor" stroke-width="1"/><line x1="9" y1="12" x2="7" y2="12" stroke="currentColor" stroke-width="1"/><line x1="9" y1="13.5" x2="7" y2="13.5" stroke="currentColor" stroke-width="1"/><line x1="15" y1="10.5" x2="17" y2="10.5" stroke="currentColor" stroke-width="1"/><line x1="15" y1="12" x2="17" y2="12" stroke="currentColor" stroke-width="1"/><line x1="15" y1="13.5" x2="17" y2="13.5" stroke="currentColor" stroke-width="1"/></svg>`;
@@ -290,46 +294,57 @@
 
       function buildProjectChips() {
         el.projectFilter.innerHTML = PROJECTS.map(p =>
-          `<button type="button" class="bom-project-chip" data-project="${esc(p)}">${projectIcon(p)}${esc(p)}</button>`
+          `<button type="button" class="bom-project-chip" aria-pressed="false" data-project="${esc(p)}">${projectIcon(p)}${esc(p)}</button>`
         ).join('');
       }
 
       function buildCategoryChips() {
         el.categoryFilter.innerHTML = CATEGORIES.map(c =>
-          `<button type="button" class="bom-filter-chip" data-category="${esc(c)}">${CATEGORY_ICONS[c] || ''}${esc(c)}</button>`
+          `<button type="button" class="bom-filter-chip" aria-pressed="false" data-category="${esc(c)}">${CATEGORY_ICONS[c] || ''}${esc(c)}</button>`
         ).join('');
       }
 
       function updateChipStates() {
         el.projectFilter.querySelectorAll('.bom-project-chip').forEach(btn => {
-          btn.classList.toggle('on', btn.dataset.project === activeProject);
+          const isActive = btn.dataset.project === activeProject;
+          btn.classList.toggle('on', isActive);
+          btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
         });
         el.categoryFilter.querySelectorAll('.bom-filter-chip').forEach(btn => {
-          btn.classList.toggle('on', btn.dataset.category === activeCategory);
+          const isActive = btn.dataset.category === activeCategory;
+          btn.classList.toggle('on', isActive);
+          btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
         });
       }
 
       // ────────────────────────────────────────────────────────────
-      // Filtros: un solo pase sobre los datos, un solo pase sobre las filas.
+      // Filtros: evaluación directa en un solo pase sobre los datos
       // ────────────────────────────────────────────────────────────
       function applyFilters() {
-        const filtered = BOM_DATA_RAW.filter(r =>
-          (activeProject  === 'Todos' || r.proyecto === activeProject) &&
-          (activeCategory === 'Todos' || r.cat      === activeCategory)
-        );
+        let visibleCount = 0;
+        let totalQty = 0;
 
-        // Actualizar visibilidad usando el cache de filas (sin querySelectorAll)
-        const visible = new Set(filtered.map(r => r.ref));
-        for (let i = 0; i < rowRefs.length; i++) {
-          rowRefs[i].style.display = visible.has(BOM_DATA_RAW[i].ref) ? '' : 'none';
+        for (let i = 0; i < BOM_DATA_RAW.length; i++) {
+          const item = BOM_DATA_RAW[i];
+          const isMatch =
+            (activeProject  === 'Todos' || item.proyecto === activeProject) &&
+            (activeCategory === 'Todos' || item.cat      === activeCategory);
+
+          rowRefs[i].style.display = isMatch ? '' : 'none';
+
+          if (isMatch) {
+            visibleCount++;
+            totalQty += Number(item.qty) || 0;
+          }
         }
 
-        // Stats
-        const totalQty = filtered.reduce((s, r) => s + (Number(r.qty) || 0), 0);
-        el.lines.textContent = filtered.length;
-        el.units.textContent = totalQty;
+        if (emptyRow) {
+          emptyRow.style.display = visibleCount === 0 ? '' : 'none';
+        }
 
-        // Filtro activo (sin el bug "P: X Todos")
+        el.lines.textContent = String(visibleCount);
+        el.units.textContent = String(totalQty);
+
         const parts = [];
         if (activeProject  !== 'Todos') parts.push('P: ' + activeProject);
         if (activeCategory !== 'Todos') parts.push('C: ' + activeCategory);
@@ -337,7 +352,7 @@
       }
 
       // ────────────────────────────────────────────────────────────
-      // Tabla: construir una vez, cachear filas
+      // Tabla: construir una vez, cachear filas y estado vacío
       // ────────────────────────────────────────────────────────────
       function renderTable() {
         el.thead.innerHTML = `
@@ -350,7 +365,6 @@
           </tr>
         `;
 
-        // Limpieza defensiva por si se llama dos veces
         el.tbody.innerHTML = '';
         rowRefs = [];
 
@@ -372,11 +386,21 @@
           frag.appendChild(tr);
           rowRefs.push(tr);
         });
+
+        emptyRow = document.createElement('tr');
+        emptyRow.style.display = 'none';
+        emptyRow.innerHTML = `
+          <td colspan="5" style="text-align:center;padding:24px;color:var(--text-dim);font-weight:600;">
+            No hay componentes que coincidan con la combinación de filtros seleccionada.
+          </td>
+        `;
+        frag.appendChild(emptyRow);
+
         el.tbody.appendChild(frag);
       }
 
       // ────────────────────────────────────────────────────────────
-      // Event delegation: un listener por contenedor, no por chip
+      // Delegación de eventos en barras de filtro
       // ────────────────────────────────────────────────────────────
       el.projectFilter.addEventListener('click', e => {
         const btn = e.target.closest('.bom-project-chip');
@@ -395,7 +419,7 @@
       });
 
       // ────────────────────────────────────────────────────────────
-      // Init
+      // Inicialización
       // ────────────────────────────────────────────────────────────
       function init() {
         renderTable();

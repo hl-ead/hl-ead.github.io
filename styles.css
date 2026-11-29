@@ -202,6 +202,7 @@ body a.logo-link:active {
   color: inherit;
   display: inline-flex;
   align-items: center;
+  min-width: 0;
   max-width: 100%;
 }
 body a.logo-link * {
@@ -261,19 +262,22 @@ a.logo:active,
 #topbar-left {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
+  gap: 12px;
+  min-width: 0;
 }
 #topbar-left .logo {
-  height: 24px;
+  height: 44px;
   width: auto;
-  display: inline-block;
-  vertical-align: middle;
+  max-width: none;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
 }
 #topbar-left .brand {
   display: flex;
   flex-direction: column;
   line-height: 1.2;
+  min-width: 0;
 }
 #topbar-left .brand-title {
   font-family: var(--font-heading);
@@ -282,18 +286,31 @@ a.logo:active,
   letter-spacing: 0.06em;
   text-shadow: var(--text-shadow-glow);
 }
+#topbar-left .brand-title:empty {
+  display: none;
+}
 #topbar-left .brand-sub {
-  font-size: 0.6rem;
-  letter-spacing: 0.22em;
+  font-size: 0.62rem;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: rgba(180, 204, 216, 0.7);
+  color: rgba(180, 204, 216, 0.72);
   margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#topbar-left .brand-title:empty + .brand-sub,
+#topbar-left .brand-sub:only-child {
+  border-left: 1px solid var(--border-mid);
+  padding-left: 12px;
+  margin-top: 0;
 }
 
 #topbar-actions {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 /* ============================================================
@@ -1836,6 +1853,12 @@ body #mobile-nav {
 /* ============================================================
    17. MEDIA QUERIES (RESPONSIVE)
    ============================================================ */
+@media (max-width: 1024px) {
+  #topbar-left .brand {
+    display: none;
+  }
+}
+
 @media (max-width: 768px) {
   html body {
     padding-bottom: 80px;
@@ -1870,9 +1893,18 @@ body #mobile-nav {
   }
   body #topbar {
     display: flex;
+    padding: 0 12px;
+  }
+  #topbar-left {
+    gap: 10px;
   }
   #topbar-left .brand {
-    text-align: center;
+    display: flex;
+    text-align: left;
+  }
+  #topbar-left .brand-title:empty + .brand-sub,
+  #topbar-left .brand-sub:only-child {
+    padding-left: 10px;
   }
   body #topbar .nav-links,
   body #topbar nav,
@@ -1930,6 +1962,13 @@ body #mobile-nav {
   :root {
     overflow-y: auto;
   }
+  #topbar-left .logo {
+    height: 38px;
+  }
+  #topbar-left .brand-sub {
+    font-size: 0.56rem;
+    letter-spacing: 0.14em;
+  }
   .container {
     margin-bottom: 20px;
     padding-bottom: 0;
@@ -1971,6 +2010,12 @@ body #mobile-nav {
   }
 
   #pz-hint-bar {
+    display: none;
+  }
+}
+
+@media (max-width: 350px) {
+  #topbar-left .brand {
     display: none;
   }
 }

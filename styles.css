@@ -2033,3 +2033,52 @@ input[type=number] {
   -moz-appearance: textfield;
   appearance: textfield;
 }
+
+/* ============================================================
+   19. PÁGINA EQUIPO Y PROYECTO
+   ============================================================ */
+.page-equipo section + section {
+  margin-top: 56px;
+}
+
+.info-block p {
+  line-height: 1.65;
+  color: var(--text);
+  margin-bottom: 16px;
+}
+
+.info-block p:last-of-type {
+  margin-bottom: 30px;
+}
+
+.equipo-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.equipo-grid .sec-card:nth-child(4) {
+  grid-column: 2;
+}
+
+@media (max-width: 900px) {
+  .equipo-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .equipo-grid .sec-card:nth-child(4) {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .page-equipo section + section {
+    margin-top: 42px;
+  }
+
+  .info-block p:last-of-type {
+    margin-bottom: 22px;
+  }
+
+  .equipo-grid {
+    grid-template-columns: 1fr;
+  }
+}

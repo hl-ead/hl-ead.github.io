@@ -2042,6 +2042,7 @@ input[type=number] {
 }
 
 .info-block p {
+  font-size: 1.125rem;
   line-height: 1.65;
   color: var(--text);
   margin-bottom: 16px;
@@ -2080,5 +2081,93 @@ input[type=number] {
 
   .equipo-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+.equipo-grid .sec-card .sec-placeholder {
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+/* ============================================================
+   20. PÁGINA CALCULADORA
+   ============================================================ */
+.page-calculadora .calc-card-title {
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  color: var(--teal);
+  letter-spacing: 0.1em;
+}
+
+.page-calculadora .calc-subtitle {
+  color: var(--text-dim);
+  font-size: 1rem;
+  line-height: 1.5;
+  margin-bottom: 20px;
+}
+
+.page-calculadora .hud-label {
+  font-size: 0.95rem;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.page-calculadora .constants-title {
+  font-size: 0.9rem;
+  color: var(--amber);
+  letter-spacing: 0.1em;
+  font-weight: 700;
+  margin-bottom: 12px;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.page-calculadora .constants-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.page-calculadora .constant-name {
+  font-size: 0.9rem;
+  color: var(--text-dim);
+  font-weight: 600;
+}
+
+.page-calculadora .constant-val {
+  font-family: var(--font-heading), monospace;
+  color: var(--teal);
+  font-size: 1rem;
+  margin-top: 2px;
+}
+
+.page-calculadora .constant-unit {
+  font-size: 0.85rem;
+  color: var(--amber);
+  font-weight: 700;
+}
+
+.page-calculadora .bom-stat .bs-l {
+  font-size: 0.9rem;
+  letter-spacing: 0.1em;
+}
+
+.page-calculadora .bom-stat .bs-v {
+  font-size: 1.35rem;
+}
+
+.page-calculadora .bom-table th {
+  font-size: 0.95rem;
+}
+
+.page-calculadora .bom-table td {
+  font-size: 1rem;
+}
+
+@media (max-width: 768px) {
+  .page-calculadora .bom-table td:before {
+    font-size: 0.85rem;
   }
 }

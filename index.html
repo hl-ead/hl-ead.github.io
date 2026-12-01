@@ -113,10 +113,10 @@
     </a>
   </nav>
 
-  <div id="hint">
+  <div id="hint" style="pointer-events:none">
     <div id="hint-inner">
       <div class="hdot" aria-hidden="true"></div>
-      Toca un componente para inspeccionarlo · Arrastra para rotar · Pellizca para zoom
+      <span id="hint-text">Haz clic en cualquier componente para inspeccionarlo · Arrastra para rotar</span>
       <div class="hdot" style="animation-delay:.7s" aria-hidden="true"></div>
     </div>
   </div>
@@ -126,16 +126,16 @@
       <circle class="circle-bg" cx="20" cy="20" r="16"/>
       <circle class="circle" cx="20" cy="20" r="16" stroke-dasharray="0, 100" id="progress-circle"/>
     </svg>
-    <span id="counter-text">0/0</span>
+    <span id="counter-text">0/10</span>
   </div>
 
-  <div id="tip" role="tooltip" aria-hidden="true"></div>
+  <div id="tip" role="tooltip" aria-hidden="true" style="pointer-events:none"></div>
 
   <aside id="panel" role="region" aria-labelledby="p-name">
     <div class="drag-bar" aria-hidden="true"></div>
     <button type="button" id="close-panel" aria-label="Cerrar panel de componente">✕</button>
     <div class="pi">
-      <div class="p-cat" id="p-cat">Componente</div>
+      <div class="p-cat" id="p-cat">—</div>
       <div class="p-name" id="p-name">—</div>
       <div class="p-id" id="p-id">—</div>
       <div class="p-div"></div>
@@ -277,40 +277,35 @@
       // MESH GROUPS
       // ═══════════════════════════════════════════════════════════════
       const MESH_GROUPS = {
-        "Bobina_Primaria": ["mesh_9","mesh_9_1","mesh_9_2","mesh_9_3","mesh_9_4","mesh_9_5","mesh_9_6","mesh_9_7","mesh_9_8"],
-        "Bobina_Secundaria": ["mesh_0","mesh_0_1","mesh_0_2","mesh_0_3","mesh_0_4","mesh_0_5","mesh_0_6","mesh_0_7","mesh_0_8"]
+        "Modulo_de_Sensores-3": ["node4__sub2", "mesh0_14"],
+        "Modulo_de_Sensores-4": ["node4__sub1", "mesh0_11"],
+        "Conector_para_Tubo_Final-1": ["mesh0_9__sub2"],
+        "Soporte_del_Tubo_Medio-2": ["mesh0_9__sub1"],
+        "Tubo_para_Bobinas_Entrada-2": ["node1__sub2"],
+        "Tubo_para_Bobinas_Salida-2": ["node1__sub1"],
+        "Bobina_Secundaria": ["mesh0_13", "mesh0_8", "mesh0_12"],
+        "Bobina_Primaria": ["mesh0_2", "mesh0_1", "mesh0_5"],
+        "Anillo_Final-2": ["mesh0_7__sub1"],
+        "Anillo_Final-1": ["mesh0_7__sub2"]
       };
+
       const MESH_TO_GROUP = {};
-      Object.entries(MESH_GROUPS).forEach(([groupId, meshes]) => {
-        meshes.forEach(mesh => { MESH_TO_GROUP[mesh] = groupId; });
+      Object.entries(MESH_GROUPS).forEach(([partKey, meshes]) => {
+        meshes.forEach(meshName => {
+          MESH_TO_GROUP[meshName.trim().toLowerCase()] = partKey;
+        });
       });
 
       // ═══════════════════════════════════════════════════════════════
-      // HIGHLIGHT MATERIALS & INTERACTION STATE
+      // HIGHLIGHT MATERIAL & INTERACTION STATE
       // ═══════════════════════════════════════════════════════════════
       const HIGHLIGHT_ORANGE = new THREE.MeshStandardMaterial({
-        color: 0xff8c2a, roughness: .25, metalness: .5,
+        color: 0xff8c2a, roughness: .25, metalness: .4,
         emissive: 0xff8c2a, emissiveIntensity: .35
       });
-      const HIGHLIGHT_TEAL = new THREE.MeshStandardMaterial({
-        color: 0x00d9b0, roughness: .25, metalness: .5,
-        emissive: 0x00d9b0, emissiveIntensity: .35
-      });
-      const HIGHLIGHT_COIL_1 = new THREE.MeshStandardMaterial({
-        color: 0xff8c2a, roughness: .25, metalness: .5,
-        emissive: 0xff8c2a, emissiveIntensity: .35
-      });
-      const HIGHLIGHT_COIL_2 = new THREE.MeshStandardMaterial({
-        color: 0xff8c2a, roughness: .25, metalness: .5,
-        emissive: 0xff8c2a, emissiveIntensity: .35
-      });
-      const ANIMATED_PART_MATS = {
-        'Bobina_Primaria': HIGHLIGHT_COIL_1,
-        'Bobina_Secundaria': HIGHLIGHT_COIL_2
-      };
 
-      let selectedId = null;
-      let hoveredId = null;
+      let selectedKey = null;
+      let hoveredKey = null;
       const seen = new Set();
 
       // ═══════════════════════════════════════════════════════════════
@@ -322,6 +317,13 @@
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+      renderer.domElement.style.position = 'fixed';
+      renderer.domElement.style.inset = '0';
+      renderer.domElement.style.zIndex = '1';
+      renderer.domElement.style.touchAction = 'none';
+      renderer.domElement.style.pointerEvents = 'auto';
       renderer.domElement.setAttribute('role', 'img');
       renderer.domElement.setAttribute('tabindex', '0');
       renderer.domElement.setAttribute(
@@ -334,16 +336,31 @@
       if (isMobile) {
         renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
         renderer.shadowMap.enabled = false;
+        const hintText = document.getElementById('hint-text');
+        if (hintText) hintText.textContent = 'Toca un componente para inspeccionarlo · Desliza para rotar';
       }
 
       const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 500);
 
-      const ZOOM_MIN = isMobile ? 14 : 10;
-      const ZOOM_MAX = isMobile ? 38 : 32;
-      const CAM_INIT = isMobile ? 24 : 16;
-      camera.position.set(5, 6, CAM_INIT);
-      camera.lookAt(0, 1, 0);
+      const pmremGenerator = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x1e293b);
+      const envBoxGeo = new THREE.BoxGeometry(10, 10, 10);
+      const envBoxMat = new THREE.MeshBasicMaterial({ color: 0x334155, side: THREE.BackSide });
+      envScene.add(new THREE.Mesh(envBoxGeo, envBoxMat));
+      const envRT = pmremGenerator.fromScene(envScene, 0.04);
+      scene.environment = envRT.texture;
+      envBoxGeo.dispose();
+      envBoxMat.dispose();
+      pmremGenerator.dispose();
+
+      const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 500);
+
+      const ZOOM_MIN = isMobile ? 12 : 8.5;
+      const ZOOM_MAX = isMobile ? 36 : 30;
+      const CAM_INIT = isMobile ? 19.5 : 13.5;
+      camera.position.set(0, 1.8, CAM_INIT);
+      camera.lookAt(0, 0, 0);
 
       // Stars
       const starG = new THREE.BufferGeometry();
@@ -354,33 +371,39 @@
         color: 0xffffff, size: .12, transparent: true, opacity: .6
       })));
 
-      scene.add(new THREE.AmbientLight(0x1a2240, .7));
-      const sun = new THREE.DirectionalLight(0xfff5e8, 1.8);
-      sun.position.set(12, 14, 8);
+      scene.add(new THREE.AmbientLight(0xffffff, 0.52));
+
+      const hemi = new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 0.65);
+      hemi.position.set(0, 20, 0);
+      scene.add(hemi);
+
+      const sun = new THREE.DirectionalLight(0xfffbeb, 1.15);
+      sun.position.set(12, 16, 10);
       sun.castShadow = !isMobile;
       sun.shadow.mapSize.width = isMobile ? 512 : 1024;
       sun.shadow.mapSize.height = isMobile ? 512 : 1024;
+      sun.shadow.bias = -0.0005;
       scene.add(sun);
 
-      const fill = new THREE.DirectionalLight(0x2244ff, .25);
+      const fill = new THREE.DirectionalLight(0x93c5fd, 0.45);
       fill.position.set(-10, -4, -8);
       scene.add(fill);
 
-      const pt1 = new THREE.PointLight(0xff8c2a, .9, 18);
+      const pt1 = new THREE.PointLight(0xff8c2a, 0.25, 18);
       pt1.position.set(-2, 4, 2);
       scene.add(pt1);
 
-      const pt2 = new THREE.PointLight(0x00d9b0, .5, 20);
+      const pt2 = new THREE.PointLight(0x00d9b0, 0.2, 20);
       pt2.position.set(4, 3, 1);
       scene.add(pt2);
 
       // ═══════════════════════════════════════════════════════════════
-      // MODEL LOADING
+      // MODEL LOADING & SUBDIVISIÓN TOPOLÓGICA
       // ═══════════════════════════════════════════════════════════════
       const model = new THREE.Group();
       scene.add(model);
       const clickables = [];
-      const clickablesById = {};
+      const clickablesByKey = {};
       const _meshList = [];
 
       function refreshMeshList() {
@@ -407,28 +430,187 @@
       const gltfLoader = new THREE.GLTFLoader();
       gltfLoader.setDRACOLoader(dracoLoader);
 
+      function splitMeshIslands(mesh) {
+        if (!mesh || !mesh.isMesh || !mesh.geometry) return;
+        const geo = mesh.geometry;
+        const pos = geo.attributes && geo.attributes.position;
+        if (!pos) return;
+
+        const index = geo.index;
+        const triCount = Math.floor((index ? index.count : pos.count) / 3);
+        if (triCount <= 1) return;
+
+        const parent = new Int32Array(triCount);
+        for (let i = 0; i < triCount; i++) parent[i] = i;
+
+        const find = (x) => {
+          while (parent[x] !== x) {
+            parent[x] = parent[parent[x]];
+            x = parent[x];
+          }
+          return x;
+        };
+        const union = (a, b) => {
+          const ra = find(a), rb = find(b);
+          if (ra !== rb) parent[ra] = rb;
+        };
+
+        const vertexToTri = new Map();
+        const getIdx = (i) => (index ? index.getX(i) : i);
+
+        for (let t = 0; t < triCount; t++) {
+          for (let k = 0; k < 3; k++) {
+            const vIdx = getIdx(t * 3 + k);
+            const key = `${Math.round(pos.getX(vIdx) * 1e4)}_${Math.round(pos.getY(vIdx) * 1e4)}_${Math.round(pos.getZ(vIdx) * 1e4)}`;
+            const prevTri = vertexToTri.get(key);
+            if (prevTri !== undefined) union(t, prevTri);
+            else vertexToTri.set(key, t);
+          }
+        }
+
+        const islands = new Map();
+        for (let t = 0; t < triCount; t++) {
+          const r = find(t);
+          let list = islands.get(r);
+          if (!list) {
+            list = [];
+            islands.set(r, list);
+          }
+          list.push(t);
+        }
+
+        if (islands.size <= 1) return;
+
+        const group = new THREE.Group();
+        group.name = mesh.name || 'SplitGroup';
+        group.position.copy(mesh.position);
+        group.rotation.copy(mesh.rotation);
+        group.scale.copy(mesh.scale);
+
+        while (mesh.children.length > 0) {
+          group.add(mesh.children[0]);
+        }
+
+        const nonIndexed = index ? geo.toNonIndexed() : geo;
+        const attrNames = Object.keys(nonIndexed.attributes);
+
+        const sortedIslands = Array.from(islands.values()).map(tris => {
+          let sumX = 0;
+          const srcPos = nonIndexed.attributes.position;
+          for (let i = 0; i < tris.length; i++) {
+            const base = tris[i] * 3;
+            sumX += srcPos.getX(base) + srcPos.getX(base + 1) + srcPos.getX(base + 2);
+          }
+          return { tris, meanX: sumX / (tris.length * 3) };
+        }).sort((a, b) => a.meanX - b.meanX);
+
+        sortedIslands.forEach((item, idx) => {
+          const tris = item.tris;
+          const subGeo = new THREE.BufferGeometry();
+          const outVerts = tris.length * 3;
+
+          attrNames.forEach(name => {
+            const src = nonIndexed.attributes[name];
+            const itemSize = src.itemSize;
+            const arr = new src.array.constructor(outVerts * itemSize);
+            for (let i = 0; i < tris.length; i++) {
+              const srcOffset = tris[i] * 3 * itemSize;
+              const dstOffset = i * 3 * itemSize;
+              arr.set(src.array.subarray(srcOffset, srcOffset + 3 * itemSize), dstOffset);
+            }
+            subGeo.setAttribute(name, new THREE.BufferAttribute(arr, itemSize, src.normalized));
+          });
+
+          if (!subGeo.attributes.normal) subGeo.computeVertexNormals();
+          subGeo.computeBoundingBox();
+          subGeo.computeBoundingSphere();
+
+          const subMesh = new THREE.Mesh(subGeo, mesh.material);
+          subMesh.name = `${mesh.name || 'Mesh'}__sub${idx + 1}`;
+          group.add(subMesh);
+        });
+
+        if (index) nonIndexed.dispose();
+        if (mesh.parent) {
+          mesh.parent.add(group);
+          mesh.parent.remove(mesh);
+        }
+        geo.dispose();
+      }
+
+      function calibrateImportedMaterial(srcMat, hasVertexColors, cache) {
+        if (!srcMat) {
+          return new THREE.MeshStandardMaterial({
+            color: 0x94a3b8,
+            roughness: 0.55,
+            metalness: 0.1,
+            vertexColors: hasVertexColors,
+            side: THREE.DoubleSide
+          });
+        }
+
+        const key = `${srcMat.uuid}_${hasVertexColors ? 1 : 0}`;
+        if (cache.has(key)) return cache.get(key);
+
+        const mat = srcMat.clone();
+        if (hasVertexColors) mat.vertexColors = true;
+        if ('roughness' in mat) {
+          mat.roughness = Math.max(typeof mat.roughness === 'number' ? mat.roughness : 0.55, 0.52);
+        }
+        if ('metalness' in mat) {
+          mat.metalness = Math.min(typeof mat.metalness === 'number' ? mat.metalness : 0.1, 0.18);
+        }
+        if ('envMapIntensity' in mat) {
+          mat.envMapIntensity = 0.45;
+        }
+        mat.side = THREE.DoubleSide;
+        mat.needsUpdate = true;
+
+        cache.set(key, mat);
+        return mat;
+      }
+
       function prepararModelo(root) {
+        // Base de montaje apoyada abajo (-Y) y LEDs apuntando verticalmente hacia arriba (+Y)
+        root.rotation.set(-Math.PI / 2, Math.PI, 0);
+        root.updateMatrixWorld(true);
+
+        const originalMeshes = [];
+        root.traverse(child => {
+          if (child.isMesh) originalMeshes.push(child);
+        });
+        originalMeshes.forEach(mesh => splitMeshIslands(mesh));
+
+        root.updateMatrixWorld(true);
         const matCache = new Map();
+
         root.traverse(child => {
           if (!child.isMesh) return;
-          const src = child.material;
-          let mat = matCache.get(src);
-          if (!mat) {
-            mat = new THREE.MeshStandardMaterial({
-              color: src.color || new THREE.Color(0xcccccc),
-              roughness: src.roughness ?? 0.5,
-              metalness: src.metalness ?? 0.3
-            });
-            matCache.set(src, mat);
+
+          if (child.geometry) {
+            if (!child.geometry.attributes.normal) {
+              child.geometry.computeVertexNormals();
+            }
+            child.geometry.computeBoundingBox();
+            child.geometry.computeBoundingSphere();
           }
-          child.material = mat;
+
+          const hasVertexColors = Boolean(child.geometry && child.geometry.attributes && child.geometry.attributes.color);
+          if (Array.isArray(child.material)) {
+            child.material = child.material.map(m => calibrateImportedMaterial(m, hasVertexColors, matCache));
+          } else {
+            child.material = calibrateImportedMaterial(child.material, hasVertexColors, matCache);
+          }
+
           child.castShadow = !isMobile;
           child.receiveShadow = !isMobile;
         });
+
+        root.updateMatrixWorld(true);
         const box = new THREE.Box3().setFromObject(root);
         const center = box.getCenter(new THREE.Vector3());
         const maxDim = Math.max(...box.getSize(new THREE.Vector3()).toArray());
-        const scale = 12 / maxDim;
+        const scale = maxDim > 0 ? 12 / maxDim : 1;
         root.scale.setScalar(scale);
         root.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
       }
@@ -450,30 +632,48 @@
         });
       }
 
-      function setHighlight(id, on) {
-        const list = clickablesById[id];
+      function resolverPartKey(node) {
+        let curr = node;
+        while (curr) {
+          if (curr.name) {
+            const norm = curr.name.trim().toLowerCase();
+            if (MESH_TO_GROUP[norm]) return MESH_TO_GROUP[norm];
+            if (PARTS[curr.name]) return curr.name;
+          }
+          curr = curr.parent;
+        }
+        return null;
+      }
+
+      function setHighlight(key, on) {
+        const list = clickablesByKey[key];
         if (!list) return;
-        const baseMat = ANIMATED_PART_MATS[id] || (id.startsWith('pcb') ? HIGHLIGHT_TEAL : HIGHLIGHT_ORANGE);
         list.forEach(c => {
-          c.mesh.material = on ? baseMat : c.origMat;
+          c.mesh.material = on ? HIGHLIGHT_ORANGE : c.origMat;
         });
       }
 
       function conectarClickables(root) {
         clickables.length = 0;
-        Object.keys(clickablesById).forEach(k => delete clickablesById[k]);
+        Object.keys(clickablesByKey).forEach(k => delete clickablesByKey[k]);
+        root.updateMatrixWorld(true);
+
         root.traverse(child => {
-          if (!child.isMesh) return;
-          const id = PARTS[child.name] ? child.name : MESH_TO_GROUP[child.name];
-          if (!id) return;
-          child.userData.partId = id;
-          const entry = { mesh: child, origMat: child.material, id };
+          if (!child.isMesh || !child.visible) return;
+          const partKey = resolverPartKey(child);
+          if (!partKey || !PARTS[partKey]) return;
+
+          child.userData.partKey = partKey;
+          const entry = { mesh: child, origMat: child.material, key: partKey };
           clickables.push(entry);
-          (clickablesById[id] = clickablesById[id] || []).push(entry);
+          if (!clickablesByKey[partKey]) clickablesByKey[partKey] = [];
+          clickablesByKey[partKey].push(entry);
         });
+
         refreshMeshList();
-        if (selectedId) setHighlight(selectedId, true);
-        if (hoveredId && hoveredId !== selectedId) setHighlight(hoveredId, true);
+        if (selectedKey && clickablesByKey[selectedKey]) {
+          setHighlight(selectedKey, true);
+        }
       }
 
       function loadModel(url, onSuccess, onError) {
@@ -484,39 +684,57 @@
         }, null, onError);
       }
 
+      let activeLowRoot = null;
+      let hdStarted = false;
+      model.rotation.y = 0.3;
+
+      function startHDLoad() {
+        if (hdStarted) return;
+        hdStarted = true;
+        loadModel('gauss_cannon.glb', hdRoot => {
+          if (activeLowRoot) {
+            model.remove(activeLowRoot);
+            disposeModel(activeLowRoot);
+            activeLowRoot = null;
+          }
+          model.add(hdRoot);
+          conectarClickables(hdRoot);
+        }, err => console.warn('Modelo HD no disponible:', err?.message || err));
+      }
+
       // Carga progresiva: low-poly primero, luego HD lo reemplaza
       loadModel('gauss_cannon_low.glb', lowRoot => {
+        activeLowRoot = lowRoot;
         model.add(lowRoot);
         model.rotation.y = 0.3;
         conectarClickables(lowRoot);
-
-        loadModel('gauss_cannon.glb', hdRoot => {
-          model.remove(lowRoot);
-          disposeModel(lowRoot);
-          model.add(hdRoot);
-          conectarClickables(hdRoot);
-        }, err => console.warn('Modelo HD no disponible:', err.message));
-      }, err => console.warn('Modelo liviano no disponible:', err.message));
+        requestAnimationFrame(() => requestAnimationFrame(startHDLoad));
+      }, err => {
+        console.warn('Modelo liviano no disponible:', err?.message || err);
+        startHDLoad();
+      });
 
       // ═══════════════════════════════════════════════════════════════
-      // PANEL DE INFORMACIÓN
+      // PANEL DE INFORMACIÓN DE COMPONENTE
       // ═══════════════════════════════════════════════════════════════
-      function openPanel(id) {
-        if (selectedId && selectedId !== id) setHighlight(selectedId, false);
-        selectedId = id;
-        setHighlight(id, true);
-        seen.add(id);
+      function openPanel(key) {
+        const p = PARTS[key];
+        if (!p) return;
+
+        if (selectedKey && selectedKey !== key) setHighlight(selectedKey, false);
+        selectedKey = key;
+        setHighlight(key, true);
+        seen.add(key);
         updateCounter();
 
-        const d = PARTS[id];
-        document.getElementById('p-cat').textContent = d.cat;
-        document.getElementById('p-name').textContent = d.name;
-        document.getElementById('p-id').textContent = d.id;
-        document.getElementById('p-desc').textContent = d.desc;
+        document.getElementById('p-cat').textContent = p.cat;
+        document.getElementById('p-name').textContent = p.name;
+        document.getElementById('p-id').textContent = p.id;
+        document.getElementById('p-desc').textContent = p.desc;
 
         const statsContainer = document.getElementById('p-stats');
         const frag = document.createDocumentFragment();
-        d.stats.forEach(s => {
+        (p.stats || []).forEach(s => {
           const box = document.createElement('div');
           box.className = 'sbox';
 
@@ -535,23 +753,13 @@
 
         const schSec = document.getElementById('sch-sec');
         const schImg = document.getElementById('sch-img');
-        const schThumb = document.getElementById('sch-thumb');
-        if (d.schemImg) {
-          schSec.style.display = 'block';
-          schImg.src = d.schemImg;
-          schImg.alt = d.schemTitle || `Esquemático de ${d.name}`;
-          const triggerOpen = () => openPZ(d.schemImg, d.schemTitle || d.name);
-          schThumb.onclick = triggerOpen;
-          schThumb.onkeydown = (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              triggerOpen();
-            }
-          };
+        if (p.schemImg) {
+          schImg.src = p.schemImg;
+          schImg.alt = p.schemTitle || `Esquemático de ${p.name}`;
+          schSec.style.display = '';
         } else {
+          schImg.removeAttribute('src');
           schSec.style.display = 'none';
-          schThumb.onclick = null;
-          schThumb.onkeydown = null;
         }
 
         document.getElementById('panel').classList.add('open');
@@ -559,13 +767,147 @@
       }
 
       function closePanel() {
-        if (selectedId) setHighlight(selectedId, false);
-        selectedId = null;
+        if (selectedKey) setHighlight(selectedKey, false);
+        selectedKey = null;
         document.getElementById('panel').classList.remove('open');
       }
       window.closePanel = closePanel;
 
       document.getElementById('close-panel').addEventListener('click', closePanel);
+
+      // ═══════════════════════════════════════════════════════════════
+      // VISOR DE ESQUEMÁTICO CON ZOOM Y PANEO (#pz-viewer)
+      // ═══════════════════════════════════════════════════════════════
+      const pzViewer = document.getElementById('pz-viewer');
+      const pzStage = document.getElementById('pz-stage');
+      const pzContent = document.getElementById('pz-content');
+      const pzTitle = document.getElementById('pz-title');
+      const pzZoomVal = document.getElementById('pz-zoom-val');
+      const schThumb = document.getElementById('sch-thumb');
+
+      let pzScale = 1, pzX = 0, pzY = 0;
+      let pzDragging = false, pzStartX = 0, pzStartY = 0;
+      let pzPinchDist = 0, pzLastTap = 0;
+
+      function applyPzTransform() {
+        pzContent.style.transform = `translate(${pzX}px, ${pzY}px) scale(${pzScale})`;
+        pzZoomVal.textContent = `${Math.round(pzScale * 100)}%`;
+      }
+
+      function fitPzViewer() {
+        pzScale = 1;
+        pzX = 0;
+        pzY = 0;
+        applyPzTransform();
+      }
+
+      function zoomPzBy(factor) {
+        pzScale = Math.max(0.5, Math.min(5, pzScale * factor));
+        applyPzTransform();
+      }
+
+      function openPzViewer() {
+        const p = selectedKey ? PARTS[selectedKey] : null;
+        if (!p || !p.schemImg) return;
+
+        pzTitle.textContent = `${p.name} · ${p.schemTitle || 'Esquemático'}`;
+        const img = document.createElement('img');
+        img.src = p.schemImg;
+        img.alt = p.schemTitle || p.name;
+        img.draggable = false;
+        pzContent.replaceChildren(img);
+
+        fitPzViewer();
+        pzViewer.classList.add('open');
+        pzViewer.focus();
+      }
+
+      function closePzViewer() {
+        pzViewer.classList.remove('open');
+      }
+
+      schThumb.addEventListener('click', openPzViewer);
+      schThumb.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openPzViewer();
+        }
+      });
+
+      document.getElementById('pz-btn-in').addEventListener('click', () => zoomPzBy(1.25));
+      document.getElementById('pz-btn-out').addEventListener('click', () => zoomPzBy(0.8));
+      document.getElementById('pz-btn-fit').addEventListener('click', fitPzViewer);
+      document.getElementById('pz-close-btn').addEventListener('click', closePzViewer);
+
+      pzStage.addEventListener('wheel', e => {
+        e.preventDefault();
+        zoomPzBy(e.deltaY < 0 ? 1.15 : 0.87);
+      }, { passive: false });
+
+      pzStage.addEventListener('mousedown', e => {
+        if (e.button !== 0) return;
+        pzDragging = true;
+        pzStartX = e.clientX - pzX;
+        pzStartY = e.clientY - pzY;
+      });
+
+      window.addEventListener('mousemove', e => {
+        if (!pzDragging) return;
+        pzX = e.clientX - pzStartX;
+        pzY = e.clientY - pzStartY;
+        applyPzTransform();
+      });
+
+      window.addEventListener('mouseup', () => {
+        pzDragging = false;
+      });
+
+      pzStage.addEventListener('dblclick', fitPzViewer);
+
+      pzStage.addEventListener('touchstart', e => {
+        if (e.touches.length === 1) {
+          const now = Date.now();
+          if (now - pzLastTap < 280) {
+            fitPzViewer();
+            pzLastTap = 0;
+            return;
+          }
+          pzLastTap = now;
+          pzDragging = true;
+          pzStartX = e.touches[0].clientX - pzX;
+          pzStartY = e.touches[0].clientY - pzY;
+        } else if (e.touches.length === 2) {
+          pzDragging = false;
+          pzPinchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+        }
+      }, { passive: true });
+
+      pzStage.addEventListener('touchmove', e => {
+        if (e.cancelable) e.preventDefault();
+        if (e.touches.length === 1 && pzDragging) {
+          pzX = e.touches[0].clientX - pzStartX;
+          pzY = e.touches[0].clientY - pzStartY;
+          applyPzTransform();
+        } else if (e.touches.length === 2) {
+          const d = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          if (d > 0 && pzPinchDist > 0) {
+            pzScale = Math.max(0.5, Math.min(5, pzScale * (d / pzPinchDist)));
+            applyPzTransform();
+          }
+          pzPinchDist = d;
+        }
+      }, { passive: false });
+
+      pzStage.addEventListener('touchend', () => {
+        pzDragging = false;
+        pzPinchDist = 0;
+      });
 
       // ═══════════════════════════════════════════════════════════════
       // RAYCASTER & TOOLTIP
@@ -574,15 +916,25 @@
       const mouse = new THREE.Vector2();
       const tip = document.getElementById('tip');
 
+      function isSceneTarget(target) {
+        if (!target || !(target instanceof Element)) return false;
+        if (target === renderer.domElement) return true;
+        return !target.closest('#topbar, #mobile-nav, #panel, #pz-viewer, #counter, button, a, input, select, textarea');
+      }
+
       function updateMouse(x, y) {
-        mouse.x = (x / innerWidth) * 2 - 1;
-        mouse.y = -(y / innerHeight) * 2 + 1;
+        const rect = renderer.domElement.getBoundingClientRect();
+        const w = rect.width || window.innerWidth;
+        const h = rect.height || window.innerHeight;
+        mouse.x = ((x - rect.left) / w) * 2 - 1;
+        mouse.y = -((y - rect.top) / h) * 2 + 1;
       }
 
       function doRaycast() {
         if (_meshList.length === 0 && clickables.length > 0) refreshMeshList();
+        model.updateMatrixWorld(true);
         ray.setFromCamera(mouse, camera);
-        return ray.intersectObjects(_meshList);
+        return ray.intersectObjects(_meshList, false);
       }
 
       function positionTooltip(x, y) {
@@ -606,6 +958,7 @@
       let _lastMouseX = 0, _lastMouseY = 0;
 
       window.addEventListener('mousemove', e => {
+        if (isMobile) return;
         _lastMouseX = e.clientX;
         _lastMouseY = e.clientY;
         updateMouse(e.clientX, e.clientY);
@@ -616,26 +969,22 @@
           _mouseMoveQueued = false;
           if (_meshList.length === 0) return;
           const hits = doRaycast();
-          const hid = hits.length ? hits[0].object.userData.partId : null;
+          const hkey = hits.length ? hits[0].object.userData.partKey : null;
 
-          if (hid !== hoveredId) {
-            if (hoveredId && hoveredId !== selectedId) setHighlight(hoveredId, false);
-            hoveredId = hid;
-            if (hoveredId && hoveredId !== selectedId) setHighlight(hoveredId, true);
-            document.body.classList.toggle('hov', !!hoveredId);
+          if (hkey !== hoveredKey) {
+            if (hoveredKey && hoveredKey !== selectedKey) setHighlight(hoveredKey, false);
+            hoveredKey = hkey;
+            if (hoveredKey && hoveredKey !== selectedKey) setHighlight(hoveredKey, true);
+            document.body.classList.toggle('hov', !!hoveredKey);
           }
 
-          if (hid) {
-            const part = PARTS[hid];
+          if (hkey && PARTS[hkey]) {
+            const p = PARTS[hkey];
             tip.replaceChildren();
-            if (part) {
-              tip.append(document.createTextNode(part.name + ' '));
-              const small = document.createElement('small');
-              small.textContent = part.cat;
-              tip.appendChild(small);
-            } else {
-              tip.textContent = hid;
-            }
+            tip.append(document.createTextNode(`${p.name} `));
+            const small = document.createElement('small');
+            small.textContent = `${p.cat} · ${p.id}`;
+            tip.appendChild(small);
             tip.style.opacity = '1';
             positionTooltip(_lastMouseX, _lastMouseY);
           } else {
@@ -644,42 +993,49 @@
         });
       });
 
-      window.addEventListener('click', e => {
-        if (e.target !== renderer.domElement) return;
-        updateMouse(e.clientX, e.clientY);
-        const hits = doRaycast();
-        if (hits.length) {
-          const id = hits[0].object.userData.partId;
-          if (id) id === selectedId ? closePanel() : openPanel(id);
-        } else {
-          closePanel();
-        }
-      });
-
       // ═══════════════════════════════════════════════════════════════
-      // DRAG TO ROTATE + WHEEL ZOOM + KEYBOARD CONTROLS
+      // DRAG TO ROTATE + CLICK SELECT + WHEEL ZOOM + KEYBOARD
       // ═══════════════════════════════════════════════════════════════
-      let drag = false, px = 0, py = 0;
+      let drag = false, dragMoved = false, px = 0, py = 0;
 
       window.addEventListener('mousedown', e => {
-        if (e.target !== renderer.domElement) return;
+        if (e.button !== 0 || !isSceneTarget(e.target)) return;
         drag = true;
+        dragMoved = false;
         px = e.clientX;
         py = e.clientY;
         hideHintOnInteraction();
       });
-      window.addEventListener('mouseup', () => { drag = false; });
+
       window.addEventListener('mousemove', e => {
         if (!drag) return;
-        const dx = e.clientX - px, dy = e.clientY - py;
-        model.rotation.y += dx * .007;
-        model.rotation.x = Math.max(-1, Math.min(.6, model.rotation.x + dy * .004));
+        const dx = e.clientX - px;
+        const dy = e.clientY - py;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragMoved = true;
+        model.rotation.y += dx * 0.008;
+        model.rotation.x = Math.max(-1.2, Math.min(1.2, model.rotation.x + dy * 0.006));
         px = e.clientX;
         py = e.clientY;
       });
 
+      window.addEventListener('mouseup', e => {
+        if (!drag) return;
+        drag = false;
+        if (!dragMoved && isSceneTarget(e.target)) {
+          updateMouse(e.clientX, e.clientY);
+          const hits = doRaycast();
+          if (hits.length) {
+            const key = hits[0].object.userData.partKey;
+            if (key) key === selectedKey ? closePanel() : openPanel(key);
+          } else {
+            closePanel();
+          }
+        }
+      });
+
       window.addEventListener('wheel', e => {
-        camera.position.multiplyScalar(1 + e.deltaY * .001);
+        if (!isSceneTarget(e.target)) return;
+        camera.position.multiplyScalar(1 + e.deltaY * 0.001);
         camera.position.clampLength(ZOOM_MIN, ZOOM_MAX);
         hideHintOnInteraction();
       }, { passive: true });
@@ -694,16 +1050,16 @@
         } else if (e.key === 'ArrowRight') {
           model.rotation.y += rotStep;
         } else if (e.key === 'ArrowUp') {
-          model.rotation.x = Math.max(-1, Math.min(.6, model.rotation.x - tiltStep));
+          model.rotation.x = Math.max(-1.2, Math.min(1.2, model.rotation.x - tiltStep));
         } else if (e.key === 'ArrowDown') {
-          model.rotation.x = Math.max(-1, Math.min(.6, model.rotation.x + tiltStep));
+          model.rotation.x = Math.max(-1.2, Math.min(1.2, model.rotation.x + tiltStep));
         } else if (e.key === '+' || e.key === '=') {
           camera.position.multiplyScalar(0.9).clampLength(ZOOM_MIN, ZOOM_MAX);
         } else if (e.key === '-' || e.key === '_') {
           camera.position.multiplyScalar(1.1).clampLength(ZOOM_MIN, ZOOM_MAX);
         } else if (e.key === '0') {
-          camera.position.set(5, 6, CAM_INIT);
-          camera.lookAt(0, 1, 0);
+          camera.position.set(0, 1.8, CAM_INIT);
+          camera.lookAt(0, 0, 0);
           model.rotation.set(0, 0.3, 0);
         } else {
           handled = false;
@@ -723,8 +1079,8 @@
       let touchStartX = 0, touchStartY = 0, pinchDist = 0;
 
       window.addEventListener('touchstart', e => {
-        if (e.target !== renderer.domElement) return;
-        e.preventDefault();
+        if (!isSceneTarget(e.target)) return;
+        if (e.cancelable) e.preventDefault();
         touchMoved = false;
         touchTime = Date.now();
 
@@ -742,17 +1098,18 @@
       }, { passive: false });
 
       window.addEventListener('touchmove', e => {
-        if (e.target !== renderer.domElement) return;
-        e.preventDefault();
+        if (!touchDrag && e.touches.length < 2) return;
+        if (!isSceneTarget(e.target) && !touchDrag) return;
+        if (e.cancelable) e.preventDefault();
 
         if (e.touches.length === 1 && touchDrag) {
           const dist = Math.hypot(e.touches[0].clientX - touchStartX, e.touches[0].clientY - touchStartY);
-          if (dist > 5) touchMoved = true;
+          if (dist > 6) touchMoved = true;
 
           const dx = e.touches[0].clientX - tpx;
           const dy = e.touches[0].clientY - tpy;
-          model.rotation.y += dx * .007;
-          model.rotation.x = Math.max(-1, Math.min(.6, model.rotation.x + dy * .004));
+          model.rotation.y += dx * 0.008;
+          model.rotation.x = Math.max(-1.2, Math.min(1.2, model.rotation.x + dy * 0.006));
           tpx = e.touches[0].clientX;
           tpy = e.touches[0].clientY;
         } else if (e.touches.length === 2) {
@@ -770,15 +1127,16 @@
       }, { passive: false });
 
       window.addEventListener('touchend', e => {
-        if (e.target !== renderer.domElement) { touchDrag = false; return; }
+        if (!touchDrag && !isSceneTarget(e.target)) return;
+        const wasDragging = touchDrag;
         touchDrag = false;
-        if (!touchMoved && Date.now() - touchTime < 300 && e.changedTouches.length === 1) {
+        if (wasDragging && !touchMoved && Date.now() - touchTime < 350 && e.changedTouches.length === 1) {
           const t = e.changedTouches[0];
           updateMouse(t.clientX, t.clientY);
           const hits = doRaycast();
           if (hits.length) {
-            const id = hits[0].object.userData.partId;
-            if (id) id === selectedId ? closePanel() : openPanel(id);
+            const key = hits[0].object.userData.partKey;
+            if (key) key === selectedKey ? closePanel() : openPanel(key);
           } else {
             closePanel();
           }
@@ -788,299 +1146,6 @@
       window.addEventListener('touchcancel', () => {
         touchDrag = false;
         pinchDist = 0;
-      });
-
-      // ═══════════════════════════════════════════════════════════════
-      // PAN-ZOOM VIEWER (SVG saneado + imágenes raster)
-      // ═══════════════════════════════════════════════════════════════
-      let pzSvgEl = null;
-      let pzOrigW = 0, pzOrigH = 0;
-      let pzVbX = 0, pzVbY = 0, pzVbW = 0, pzVbH = 0;
-      let lastFocusedBeforePZ = null;
-      const PZ_ZOOM_F = 0.14;
-      const SVG_CACHE = new Map();
-
-      function fetchSVG(src) {
-        if (SVG_CACHE.has(src)) return Promise.resolve(SVG_CACHE.get(src));
-        return fetch(src).then(res => {
-          if (!res.ok) throw new Error(res.status);
-          return res.text();
-        }).then(text => {
-          SVG_CACHE.set(src, text);
-          return text;
-        });
-      }
-
-      function sanitizeSVGElement(svgRoot) {
-        const forbiddenTags = new Set(['script', 'foreignobject', 'iframe', 'object', 'embed', 'link', 'meta']);
-        const nodes = Array.from(svgRoot.querySelectorAll('*'));
-        nodes.forEach(node => {
-          if (forbiddenTags.has(node.localName?.toLowerCase())) {
-            node.remove();
-            return;
-          }
-          Array.from(node.attributes).forEach(attr => {
-            const name = attr.name.toLowerCase();
-            const val = attr.value.trim().toLowerCase();
-            if (name.startsWith('on')) {
-              node.removeAttribute(attr.name);
-            } else if ((name === 'href' || name === 'xlink:href') && (val.startsWith('javascript:') || val.startsWith('data:text/html'))) {
-              node.removeAttribute(attr.name);
-            }
-          });
-        });
-        return document.importNode(svgRoot, true);
-      }
-
-      function showPZError(content, src) {
-        const wrap = document.createElement('div');
-        wrap.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:rgba(255,140,42,.7);font-size:.8rem;padding:20px;text-align:center';
-
-        const msg = document.createElement('span');
-        msg.textContent = 'Imagen no encontrada:';
-
-        const code = document.createElement('code');
-        code.style.cssText = 'font-size:.7rem;opacity:.8';
-        code.textContent = src;
-
-        wrap.append(msg, code);
-        content.replaceChildren(wrap);
-      }
-
-      function setupPZContent(el, w, h, content) {
-        pzOrigW = w;
-        pzOrigH = h;
-        el.setAttribute('width', '100%');
-        el.setAttribute('height', '100%');
-        el.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-        el.setAttribute('viewBox', `0 0 ${w} ${h}`);
-        el.style.cssText = 'display:block;pointer-events:none;user-select:none;';
-        pzSvgEl = el;
-        pzVbX = 0; pzVbY = 0; pzVbW = w; pzVbH = h;
-        content.replaceChildren(el);
-        document.getElementById('pz-zoom-val').textContent = '100%';
-      }
-
-      function openPZ(src, title) {
-        const content = document.getElementById('pz-content');
-        const viewer = document.getElementById('pz-viewer');
-        lastFocusedBeforePZ = document.activeElement;
-        document.getElementById('pz-title').textContent = title || 'Esquemático';
-
-        const loaderMsg = document.createElement('div');
-        loaderMsg.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(0,217,176,.55);font-size:.75rem;letter-spacing:.2em;text-transform:uppercase';
-        loaderMsg.textContent = 'Cargando…';
-        content.replaceChildren(loaderMsg);
-
-        viewer.classList.add('open');
-        document.getElementById('pz-close-btn')?.focus();
-
-        const h = document.getElementById('pz-hint-bar');
-        h.style.animation = 'none';
-        void h.offsetWidth;
-        h.style.animation = 'fadeHint 4s forwards';
-
-        const isSVG = src.toLowerCase().endsWith('.svg');
-
-        if (isSVG) {
-          fetchSVG(src)
-            .then(text => {
-              const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
-              if (doc.querySelector('parsererror')) throw new Error('SVG inválido');
-              const svg = sanitizeSVGElement(doc.documentElement);
-              let w = 0, hh = 0;
-              const vb = svg.getAttribute('viewBox');
-              if (vb) {
-                const p = vb.trim().split(/[\s,]+/);
-                w = parseFloat(p[2]);
-                hh = parseFloat(p[3]);
-              }
-              if (!w || !hh) {
-                w = parseFloat(svg.getAttribute('width')) || 1000;
-                hh = parseFloat(svg.getAttribute('height')) || 700;
-              }
-              setupPZContent(svg, w, hh, content);
-            })
-            .catch(() => showPZError(content, src));
-        } else {
-          const img = new Image();
-          img.onload = () => {
-            const NS = 'http://www.w3.org/2000/svg';
-            const svg = document.createElementNS(NS, 'svg');
-            const imgEl = document.createElementNS(NS, 'image');
-            imgEl.setAttribute('href', src);
-            imgEl.setAttribute('width', img.naturalWidth);
-            imgEl.setAttribute('height', img.naturalHeight);
-            svg.appendChild(imgEl);
-            setupPZContent(svg, img.naturalWidth, img.naturalHeight, content);
-          };
-          img.onerror = () => showPZError(content, src);
-          img.src = src;
-        }
-      }
-      window.openPZ = openPZ;
-
-      function closePZ() {
-        const viewer = document.getElementById('pz-viewer');
-        const wasOpen = viewer.classList.contains('open');
-        viewer.classList.remove('open');
-        document.getElementById('pz-content').replaceChildren();
-        pzSvgEl = null;
-        pzOrigW = pzOrigH = 0;
-        if (wasOpen && lastFocusedBeforePZ && typeof lastFocusedBeforePZ.focus === 'function') {
-          lastFocusedBeforePZ.focus();
-          lastFocusedBeforePZ = null;
-        }
-      }
-      window.closePZ = closePZ;
-
-      let _pzVBPending = false;
-      function pzApplyVB() {
-        if (_pzVBPending) return;
-        _pzVBPending = true;
-        requestAnimationFrame(() => {
-          _pzVBPending = false;
-          if (pzSvgEl) pzSvgEl.setAttribute('viewBox', `${pzVbX} ${pzVbY} ${pzVbW} ${pzVbH}`);
-          const lvl = pzOrigW > 0 ? Math.round(pzOrigW / pzVbW * 100) : 100;
-          document.getElementById('pz-zoom-val').textContent = lvl + '%';
-        });
-      }
-
-      function pzFit() {
-        pzVbX = 0; pzVbY = 0;
-        pzVbW = pzOrigW; pzVbH = pzOrigH;
-        pzApplyVB();
-      }
-      window.pzFit = pzFit;
-
-      function pzZoomAt(factor, clientX, clientY) {
-        if (!pzOrigW || !pzOrigH) return;
-        const rect = document.getElementById('pz-stage').getBoundingClientRect();
-        const rx = (clientX - rect.left) / rect.width;
-        const ry = (clientY - rect.top) / rect.height;
-        const pivotX = pzVbX + rx * pzVbW;
-        const pivotY = pzVbY + ry * pzVbH;
-        const minW = pzOrigW / 10;
-        const maxW = pzOrigW;
-        const nw = Math.max(minW, Math.min(maxW, pzVbW / factor));
-        const nh = nw * (pzOrigH / pzOrigW);
-        pzVbX = pivotX - rx * nw;
-        pzVbY = pivotY - ry * nh;
-        pzVbW = nw;
-        pzVbH = nh;
-        pzApplyVB();
-      }
-
-      function pzZoomBtn(f) {
-        const r = document.getElementById('pz-stage').getBoundingClientRect();
-        pzZoomAt(f, r.left + r.width / 2, r.top + r.height / 2);
-      }
-      window.pzZoomBtn = pzZoomBtn;
-
-      document.getElementById('pz-btn-in').addEventListener('click', () => pzZoomBtn(1.3));
-      document.getElementById('pz-btn-out').addEventListener('click', () => pzZoomBtn(0.77));
-      document.getElementById('pz-btn-fit').addEventListener('click', pzFit);
-      document.getElementById('pz-close-btn').addEventListener('click', closePZ);
-
-      const pzStage = document.getElementById('pz-stage');
-      let pzDrag = false, pzDSX = 0, pzDSY = 0, pzDVBX = 0, pzDVBY = 0;
-
-      pzStage.addEventListener('wheel', e => {
-        e.preventDefault();
-        e.stopPropagation();
-        pzZoomAt(e.deltaY < 0 ? 1 + PZ_ZOOM_F : 1 - PZ_ZOOM_F, e.clientX, e.clientY);
-      }, { passive: false });
-
-      pzStage.addEventListener('mousedown', e => {
-        if (e.button !== 0) return;
-        e.preventDefault();
-        pzDrag = true;
-        pzDSX = e.clientX; pzDSY = e.clientY;
-        pzDVBX = pzVbX; pzDVBY = pzVbY;
-        pzStage.classList.add('dragging');
-      });
-
-      window.addEventListener('mousemove', e => {
-        if (!pzDrag) return;
-        const rect = pzStage.getBoundingClientRect();
-        pzVbX = pzDVBX - (e.clientX - pzDSX) * (pzVbW / rect.width);
-        pzVbY = pzDVBY - (e.clientY - pzDSY) * (pzVbH / rect.height);
-        pzApplyVB();
-      });
-
-      window.addEventListener('mouseup', () => {
-        pzDrag = false;
-        pzStage.classList.remove('dragging');
-      });
-      pzStage.addEventListener('dblclick', pzFit);
-
-      // Touch del visor
-      let pzLastTap = 0, pzTDrag = false;
-      let pzTSX = 0, pzTSY = 0, pzTVBX = 0, pzTVBY = 0;
-      let pzPD0 = 0, pzPVBX0 = 0, pzPVBY0 = 0, pzPVBW0 = 0, pzPVBH0 = 0;
-
-      pzStage.addEventListener('touchstart', e => {
-        e.preventDefault();
-        if (e.touches.length === 1) {
-          pzTDrag = true;
-          pzTSX = e.touches[0].clientX;
-          pzTSY = e.touches[0].clientY;
-          pzTVBX = pzVbX; pzTVBY = pzVbY;
-          const now = Date.now();
-          if (now - pzLastTap < 300) pzFit();
-          pzLastTap = now;
-        } else if (e.touches.length === 2) {
-          pzTDrag = false;
-          pzPD0 = Math.hypot(
-            e.touches[0].clientX - e.touches[1].clientX,
-            e.touches[0].clientY - e.touches[1].clientY
-          );
-          pzPVBX0 = pzVbX; pzPVBY0 = pzVbY;
-          pzPVBW0 = pzVbW; pzPVBH0 = pzVbH;
-        }
-      }, { passive: false });
-
-      pzStage.addEventListener('touchmove', e => {
-        e.preventDefault();
-        const rect = pzStage.getBoundingClientRect();
-        if (e.touches.length === 1 && pzTDrag) {
-          pzVbX = pzTVBX - (e.touches[0].clientX - pzTSX) * (pzVbW / rect.width);
-          pzVbY = pzTVBY - (e.touches[0].clientY - pzTSY) * (pzVbH / rect.height);
-          pzApplyVB();
-        } else if (e.touches.length === 2 && pzPD0) {
-          const nd = Math.hypot(
-            e.touches[0].clientX - e.touches[1].clientX,
-            e.touches[0].clientY - e.touches[1].clientY
-          );
-          const f = nd / pzPD0;
-          const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-          const my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-          const rx = (mx - rect.left) / rect.width;
-          const ry = (my - rect.top) / rect.height;
-          let nw = pzPVBW0 / f, nh = pzPVBH0 / f;
-          if (pzOrigW > 0) {
-            const minW = pzOrigW / 10, maxW = pzOrigW * 0.9;
-            const minH = pzOrigH / 10, maxH = pzOrigH * 0.9;
-            if (nw < minW) { nw = minW; nh = minH; }
-            if (nw > maxW) { nw = maxW; nh = maxH; }
-          }
-          const pivX = pzPVBX0 + rx * pzPVBW0;
-          const pivY = pzPVBY0 + ry * pzPVBH0;
-          pzVbX = pivX - rx * nw;
-          pzVbY = pivY - ry * nh;
-          pzVbW = nw; pzVbH = nh;
-          pzApplyVB();
-        }
-      }, { passive: false });
-
-      pzStage.addEventListener('touchend', e => {
-        if (e.touches.length === 0) pzTDrag = false;
-        if (e.touches.length < 2) pzPD0 = 0;
-      });
-
-      pzStage.addEventListener('touchcancel', () => {
-        pzTDrag = false;
-        pzPD0 = 0;
       });
 
       // ═══════════════════════════════════════════════════════════════
@@ -1106,23 +1171,16 @@
         document.getElementById('hint').style.opacity = '0';
         hintHidden = true;
       }
-      renderer.domElement.addEventListener('mousedown', hideHintOnInteraction);
-      renderer.domElement.addEventListener('touchstart', hideHintOnInteraction);
-      renderer.domElement.addEventListener('wheel', hideHintOnInteraction, { passive: true });
 
       window.addEventListener('keydown', e => {
         if (e.key === 'Escape') {
-          if (document.getElementById('pz-viewer').classList.contains('open')) {
-            closePZ();
-          } else {
-            closePanel();
-          }
+          if (pzViewer.classList.contains('open')) closePzViewer();
+          else closePanel();
         }
       });
 
       document.getElementById('panel').addEventListener('wheel', e => e.stopPropagation(), { passive: false });
       document.getElementById('panel').addEventListener('touchmove', e => e.stopPropagation(), { passive: true });
-      document.getElementById('pz-viewer').addEventListener('wheel', e => e.stopPropagation(), { passive: false });
 
       let _resizeQueued = false;
       window.addEventListener('resize', () => {
@@ -1145,21 +1203,20 @@
         requestAnimationFrame(animate);
         const t = clock.getElapsedTime();
 
-        if (!drag && !touchDrag) model.rotation.y += .0012;
-
-        if (ANIMATED_PART_MATS[selectedId]) {
-          const p = (.5 + .5 * Math.sin(t * 8)) * .4;
-          ANIMATED_PART_MATS[selectedId].emissiveIntensity = p;
-        }
-
-        pt1.intensity = .9 + .1 * Math.sin(t * 1.7);
-        pt2.intensity = .5 + .08 * Math.sin(t * 2.3 + 1);
+        pt1.intensity = 0.25 + 0.05 * Math.sin(t * 1.7);
+        pt2.intensity = 0.2 + 0.04 * Math.sin(t * 2.3 + 1);
 
         renderer.render(scene, camera);
       }
       animate();
 
       updateCounter();
+
+      window.addEventListener('beforeunload', () => {
+        envRT.dispose();
+        dracoLoader.dispose();
+        renderer.dispose();
+      });
 
       // ═══════════════════════════════════════════════════════════════
       // PANEL: CERRAR DESLIZANDO HACIA ABAJO (móvil)

@@ -9,16 +9,26 @@
   <meta name="theme-color" content="#0f172a">
   <title>HL-EAD · Cañón de Gauss</title>
   <link rel="icon" href="Imagenes/icono.png" type="image/png">
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+  <link rel="preconnect" href="https://unpkg.com" crossorigin>
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="preload" href="gauss_cannon_low.glb" as="fetch" crossorigin>
   <link rel="stylesheet" href="styles.css">
 
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-1878DQW9YW"></script>
+  <!-- Google tag (gtag.js) diferido para priorizar la carga del visor 3D -->
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag() { dataLayer.push(arguments); }
     gtag('js', new Date());
     gtag('config', 'G-1878DQW9YW');
+    const loadGtag = () => {
+      const s = document.createElement('script');
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-1878DQW9YW';
+      s.async = true;
+      document.head.appendChild(s);
+    };
+    if ('requestIdleCallback' in window) requestIdleCallback(loadGtag, { timeout: 2500 });
+    else window.addEventListener('load', () => setTimeout(loadGtag, 400), { once: true });
   </script>
 </head>
 <body class="page-index">
@@ -130,7 +140,7 @@
     <span id="counter-text">0/10</span>
   </div>
 
-  <div id="tip" role="tooltip" aria-hidden="true" style="pointer-events:none"></div>
+  <div id="tip" role="tooltip" aria-hidden="true" style="pointer-events:none;left:0;top:0;will-change:transform,opacity"></div>
 
   <aside id="panel" role="region" aria-labelledby="p-name">
     <div class="drag-bar" aria-hidden="true"></div>
@@ -163,7 +173,7 @@
       </div>
     </div>
     <div id="pz-stage">
-      <div id="pz-content"></div>
+      <div id="pz-content" style="will-change:transform"></div>
       <div id="pz-zoom-bar">
         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="opacity:.5;color:var(--teal)" aria-hidden="true">
           <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
@@ -174,12 +184,12 @@
     </div>
   </div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
-  <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js" crossorigin="anonymous"></script>
-  <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/DRACOLoader.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js" crossorigin="anonymous"></script>
+  <script defer src="https://unpkg.com/three@0.128.0/examples/js/loaders/DRACOLoader.js" crossorigin="anonymous"></script>
 
   <script>
-    (() => {
+    window.addEventListener('DOMContentLoaded', () => {
       'use strict';
 
       // ═══════════════════════════════════════════════════════════════
@@ -273,6 +283,7 @@
       };
 
       const TOTAL_PARTS = Object.keys(PARTS).length;
+      const CIRCUMFERENCE = 2 * Math.PI * 16;
 
       // ═══════════════════════════════════════════════════════════════
       // MESH GROUPS & MESHES TO SPLIT
@@ -300,8 +311,29 @@
       });
 
       // ═══════════════════════════════════════════════════════════════
-      // HIGHLIGHT MATERIAL (NARANJA) & INTERACTION STATE
+      // DOM CACHE & INTERACTION STATE
       // ═══════════════════════════════════════════════════════════════
+      const elHint = document.getElementById('hint');
+      const elHintText = document.getElementById('hint-text');
+      const elProgressCircle = document.getElementById('progress-circle');
+      const elCounterText = document.getElementById('counter-text');
+      const elTip = document.getElementById('tip');
+      const elPanel = document.getElementById('panel');
+      const elPi = elPanel.querySelector('.pi');
+      const elPCat = document.getElementById('p-cat');
+      const elPName = document.getElementById('p-name');
+      const elPId = document.getElementById('p-id');
+      const elPDesc = document.getElementById('p-desc');
+      const elPStats = document.getElementById('p-stats');
+      const elSchSec = document.getElementById('sch-sec');
+      const elSchImg = document.getElementById('sch-img');
+      const elSchThumb = document.getElementById('sch-thumb');
+      const pzViewer = document.getElementById('pz-viewer');
+      const pzStage = document.getElementById('pz-stage');
+      const pzContent = document.getElementById('pz-content');
+      const pzTitle = document.getElementById('pz-title');
+      const pzZoomVal = document.getElementById('pz-zoom-val');
+
       const HIGHLIGHT_ORANGE = new THREE.MeshStandardMaterial({
         color: 0xff8c2a, roughness: .25, metalness: .4,
         emissive: 0xff8c2a, emissiveIntensity: .35
@@ -340,9 +372,8 @@
       );
       document.body.appendChild(renderer.domElement);
 
-      if (isMobile) {
-        const hintText = document.getElementById('hint-text');
-        if (hintText) hintText.textContent = 'Toca un componente para inspeccionarlo · Desliza para rotar';
+      if (isMobile && elHintText) {
+        elHintText.textContent = 'Toca un componente para inspeccionarlo · Desliza para rotar';
       }
 
       const scene = new THREE.Scene();
@@ -370,35 +401,27 @@
 
       // Stars
       const starG = new THREE.BufferGeometry();
-      const starCount = isMobile ? 450 : 750;
+      const starCount = isMobile ? 400 : 700;
       const spos = new Float32Array(starCount * 3);
       for (let i = 0; i < spos.length; i++) spos[i] = (Math.random() - 0.5) * 300;
       starG.setAttribute('position', new THREE.BufferAttribute(spos, 3));
-      scene.add(new THREE.Points(starG, new THREE.PointsMaterial({
+      const starMat = new THREE.PointsMaterial({
         color: 0xffffff, size: .12, transparent: true, opacity: .6
-      })));
+      });
+      scene.add(new THREE.Points(starG, starMat));
 
-      scene.add(new THREE.AmbientLight(0xffffff, 0.55));
-
-      const hemi = new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 0.65);
+      // Iluminación consolidada (3 luces + IBL para menor carga en fragment shader)
+      const hemi = new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 0.95);
       hemi.position.set(0, 20, 0);
       scene.add(hemi);
 
-      const sun = new THREE.DirectionalLight(0xfffbeb, 1.15);
+      const sun = new THREE.DirectionalLight(0xfffbeb, 1.25);
       sun.position.set(12, 16, 10);
       scene.add(sun);
 
-      const fill = new THREE.DirectionalLight(0x93c5fd, 0.45);
+      const fill = new THREE.DirectionalLight(0x93c5fd, 0.5);
       fill.position.set(-10, -4, -8);
       scene.add(fill);
-
-      const pt1 = new THREE.PointLight(0xff8c2a, 0.25, 18);
-      pt1.position.set(-2, 4, 2);
-      scene.add(pt1);
-
-      const pt2 = new THREE.PointLight(0x00d9b0, 0.2, 20);
-      pt2.position.set(4, 3, 1);
-      scene.add(pt2);
 
       // ═══════════════════════════════════════════════════════════════
       // RENDER BAJO DEMANDA + INERCIA SUAVE
@@ -455,7 +478,7 @@
 
       function refreshMeshList() {
         _meshList.length = 0;
-        clickables.forEach(c => _meshList.push(c.mesh));
+        for (let i = 0; i < clickables.length; i++) _meshList.push(clickables[i].mesh);
       }
 
       const _origCreateImageBitmap = window.createImageBitmap;
@@ -469,7 +492,6 @@
         };
       }
 
-      // type: 'js' ejecuta Draco en Web Worker sin requerir 'wasm-unsafe-eval' en la CSP
       const dracoLoader = new THREE.DRACOLoader();
       dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
       dracoLoader.setDecoderConfig({ type: 'js' });
@@ -594,18 +616,18 @@
         geo.dispose();
       }
 
-      function calibrateImportedMaterial(srcMat, hasVertexColors, cache) {
+      function calibrateImportedMaterial(srcMat, hasVertexColors, useFrontSide, cache) {
         if (!srcMat) {
           return new THREE.MeshStandardMaterial({
             color: 0x94a3b8,
             roughness: 0.55,
             metalness: 0.1,
             vertexColors: hasVertexColors,
-            side: THREE.DoubleSide
+            side: useFrontSide ? THREE.FrontSide : THREE.DoubleSide
           });
         }
 
-        const key = `${srcMat.uuid}_${hasVertexColors ? 1 : 0}`;
+        const key = `${srcMat.uuid}_${hasVertexColors ? 1 : 0}_${useFrontSide ? 1 : 0}`;
         if (cache.has(key)) return cache.get(key);
 
         const mat = srcMat.clone();
@@ -624,7 +646,7 @@
           mat.transparent = false;
         }
         mat.visible = true;
-        mat.side = THREE.DoubleSide;
+        mat.side = useFrontSide ? THREE.FrontSide : THREE.DoubleSide;
         mat.needsUpdate = true;
 
         cache.set(key, mat);
@@ -652,19 +674,25 @@
           if (!child.isMesh) return;
           child.visible = true;
 
+          let triCount = 0;
           if (child.geometry) {
             if (!child.geometry.attributes.normal) {
               child.geometry.computeVertexNormals();
             }
             child.geometry.computeBoundingBox();
             child.geometry.computeBoundingSphere();
+            const idx = child.geometry.index;
+            const pos = child.geometry.attributes.position;
+            triCount = Math.floor((idx ? idx.count : (pos ? pos.count : 0)) / 3);
           }
 
+          // Evita doble sombreado GPU en mallas densas (bobinas) manteniendo DoubleSide en piezas delgadas
+          const useFrontSide = triCount > 3000;
           const hasVertexColors = Boolean(child.geometry && child.geometry.attributes && child.geometry.attributes.color);
           if (Array.isArray(child.material)) {
-            child.material = child.material.map(m => calibrateImportedMaterial(m, hasVertexColors, matCache));
+            child.material = child.material.map(m => calibrateImportedMaterial(m, hasVertexColors, useFrontSide, matCache));
           } else {
-            child.material = calibrateImportedMaterial(child.material, hasVertexColors, matCache);
+            child.material = calibrateImportedMaterial(child.material, hasVertexColors, useFrontSide, matCache);
           }
         });
 
@@ -714,9 +742,9 @@
       function setHighlight(key, on) {
         const list = clickablesByKey[key];
         if (!list) return;
-        list.forEach(c => {
-          c.mesh.material = on ? HIGHLIGHT_ORANGE : c.origMat;
-        });
+        for (let i = 0; i < list.length; i++) {
+          list[i].mesh.material = on ? HIGHLIGHT_ORANGE : list[i].origMat;
+        }
         requestRender();
       }
 
@@ -745,42 +773,78 @@
         requestRender();
       }
 
-      function loadModel(url, isLowPoly, onSuccess, onError) {
-        gltfLoader.load(url, gltf => {
-          const root = gltf.scene;
-          prepararModelo(root, isLowPoly);
-          onSuccess(root);
-        }, null, onError);
-      }
-
       let activeLowRoot = null;
-      let hdStarted = false;
+      let hdReady = false;
+      let dracoDisposed = false;
 
-      function startHDLoad() {
-        if (hdStarted) return;
-        hdStarted = true;
-        loadModel('gauss_cannon.glb', false, hdRoot => {
-          if (activeLowRoot) {
-            model.remove(activeLowRoot);
-            disposeModel(activeLowRoot);
-            activeLowRoot = null;
-          }
-          model.add(hdRoot);
-          conectarClickables(hdRoot);
-        }, err => console.warn('Modelo HD no disponible:', err?.message || err));
+      function releaseDraco() {
+        if (dracoDisposed) return;
+        dracoDisposed = true;
+        dracoLoader.dispose();
       }
 
-      // Carga progresiva: low-poly primero, luego HD lo reemplaza
-      loadModel('gauss_cannon_low.glb', true, lowRoot => {
+      function applyHDRoot(hdRoot) {
+        hdReady = true;
+        if (activeLowRoot) {
+          model.remove(activeLowRoot);
+          disposeModel(activeLowRoot);
+          activeLowRoot = null;
+        }
+        model.add(hdRoot);
+        conectarClickables(hdRoot);
+        releaseDraco();
+      }
+
+      // Descarga paralela del modelo HD para evitar cascada de red tras el low-poly
+      const hdBufferPromise = typeof window.fetch === 'function'
+        ? fetch('gauss_cannon.glb').then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null)
+        : Promise.resolve(null);
+
+      function parseOrLoadHD() {
+        hdBufferPromise.then(buffer => {
+          if (buffer) {
+            gltfLoader.parse(buffer, '', gltf => {
+              const hdRoot = gltf.scene;
+              prepararModelo(hdRoot, false);
+              applyHDRoot(hdRoot);
+            }, err => {
+              console.warn('Error al parsear HD, reintentando carga directa:', err?.message || err);
+              gltfLoader.load('gauss_cannon.glb', gltf => {
+                const hdRoot = gltf.scene;
+                prepararModelo(hdRoot, false);
+                applyHDRoot(hdRoot);
+              }, null, () => releaseDraco());
+            });
+          } else {
+            gltfLoader.load('gauss_cannon.glb', gltf => {
+              const hdRoot = gltf.scene;
+              prepararModelo(hdRoot, false);
+              applyHDRoot(hdRoot);
+            }, null, err => {
+              console.warn('Modelo HD no disponible:', err?.message || err);
+              releaseDraco();
+            });
+          }
+        });
+      }
+
+      // 1) Cargar y pintar primero el modelo liviano; 2) Parsear el HD ya descargado
+      gltfLoader.load('gauss_cannon_low.glb', gltf => {
+        const lowRoot = gltf.scene;
+        prepararModelo(lowRoot, true);
+        if (hdReady) {
+          disposeModel(lowRoot);
+          return;
+        }
         activeLowRoot = lowRoot;
         model.add(lowRoot);
         model.rotation.y = targetRotY = 0.3;
         conectarClickables(lowRoot);
         renderer.render(scene, camera);
-        setTimeout(startHDLoad, 80);
-      }, err => {
+        setTimeout(parseOrLoadHD, 40);
+      }, null, err => {
         console.warn('Modelo liviano no disponible:', err?.message || err);
-        startHDLoad();
+        parseOrLoadHD();
       });
 
       // ═══════════════════════════════════════════════════════════════
@@ -796,14 +860,15 @@
         seen.add(key);
         updateCounter();
 
-        document.getElementById('p-cat').textContent = p.cat;
-        document.getElementById('p-name').textContent = p.name;
-        document.getElementById('p-id').textContent = p.id;
-        document.getElementById('p-desc').textContent = p.desc;
+        elPCat.textContent = p.cat;
+        elPName.textContent = p.name;
+        elPId.textContent = p.id;
+        elPDesc.textContent = p.desc;
 
-        const statsContainer = document.getElementById('p-stats');
         const frag = document.createDocumentFragment();
-        (p.stats || []).forEach(s => {
+        const stats = p.stats || [];
+        for (let i = 0; i < stats.length; i++) {
+          const s = stats[i];
           const box = document.createElement('div');
           box.className = 'sbox';
 
@@ -817,28 +882,26 @@
 
           box.append(lbl, val);
           frag.appendChild(box);
-        });
-        statsContainer.replaceChildren(frag);
+        }
+        elPStats.replaceChildren(frag);
 
-        const schSec = document.getElementById('sch-sec');
-        const schImg = document.getElementById('sch-img');
         if (p.schemImg) {
-          schImg.src = p.schemImg;
-          schImg.alt = p.schemTitle || `Esquemático de ${p.name}`;
-          schSec.style.display = '';
+          elSchImg.src = p.schemImg;
+          elSchImg.alt = p.schemTitle || `Esquemático de ${p.name}`;
+          elSchSec.style.display = '';
         } else {
-          schImg.removeAttribute('src');
-          schSec.style.display = 'none';
+          elSchImg.removeAttribute('src');
+          elSchSec.style.display = 'none';
         }
 
-        document.getElementById('panel').classList.add('open');
-        document.getElementById('hint').style.opacity = '0';
+        elPanel.classList.add('open');
+        elHint.style.opacity = '0';
       }
 
       function closePanel() {
         if (selectedKey) setHighlight(selectedKey, false);
         selectedKey = null;
-        document.getElementById('panel').classList.remove('open');
+        elPanel.classList.remove('open');
       }
       window.closePanel = closePanel;
 
@@ -847,19 +910,12 @@
       // ═══════════════════════════════════════════════════════════════
       // VISOR DE ESQUEMÁTICO CON ZOOM Y PANEO (#pz-viewer)
       // ═══════════════════════════════════════════════════════════════
-      const pzViewer = document.getElementById('pz-viewer');
-      const pzStage = document.getElementById('pz-stage');
-      const pzContent = document.getElementById('pz-content');
-      const pzTitle = document.getElementById('pz-title');
-      const pzZoomVal = document.getElementById('pz-zoom-val');
-      const schThumb = document.getElementById('sch-thumb');
-
       let pzScale = 1, pzX = 0, pzY = 0;
       let pzDragging = false, pzStartX = 0, pzStartY = 0;
       let pzPinchDist = 0, pzLastTap = 0;
 
       function applyPzTransform() {
-        pzContent.style.transform = `translate(${pzX}px, ${pzY}px) scale(${pzScale})`;
+        pzContent.style.transform = `translate3d(${pzX}px, ${pzY}px, 0) scale(${pzScale})`;
         pzZoomVal.textContent = `${Math.round(pzScale * 100)}%`;
       }
 
@@ -895,8 +951,8 @@
         pzViewer.classList.remove('open');
       }
 
-      schThumb.addEventListener('click', openPzViewer);
-      schThumb.addEventListener('keydown', e => {
+      elSchThumb.addEventListener('click', openPzViewer);
+      elSchThumb.addEventListener('keydown', e => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           openPzViewer();
@@ -979,11 +1035,12 @@
       });
 
       // ═══════════════════════════════════════════════════════════════
-      // RAYCASTER & TOOLTIP
+      // RAYCASTER & TOOLTIP (Acelerado con translate3d sin reflow)
       // ═══════════════════════════════════════════════════════════════
       const ray = new THREE.Raycaster();
       const mouse = new THREE.Vector2();
-      const tip = document.getElementById('tip');
+      let cachedTipW = 160;
+      let cachedTipH = 32;
 
       function isSceneTarget(target) {
         if (!target || !(target instanceof Element)) return false;
@@ -1013,17 +1070,14 @@
         const margin = 12;
         const offsetX = 16;
         const offsetY = 8;
-        const tipW = tip.offsetWidth || 160;
-        const tipH = tip.offsetHeight || 32;
 
         let left = x + offsetX;
-        if (left + tipW > window.innerWidth - margin) {
-          left = Math.max(margin, x - tipW - offsetX);
+        if (left + cachedTipW > window.innerWidth - margin) {
+          left = Math.max(margin, x - cachedTipW - offsetX);
         }
-        const top = Math.max(margin, Math.min(window.innerHeight - tipH - margin, y - offsetY));
+        const top = Math.max(margin, Math.min(window.innerHeight - cachedTipH - margin, y - offsetY));
 
-        tip.style.left = left + 'px';
-        tip.style.top = top + 'px';
+        elTip.style.transform = `translate3d(${left}px, ${top}px, 0)`;
       }
 
       let _mouseMoveQueued = false;
@@ -1048,19 +1102,24 @@
             hoveredKey = hkey;
             if (hoveredKey && hoveredKey !== selectedKey) setHighlight(hoveredKey, true);
             document.body.classList.toggle('hov', !!hoveredKey);
+
+            if (hkey && PARTS[hkey]) {
+              const p = PARTS[hkey];
+              elTip.replaceChildren();
+              elTip.append(document.createTextNode(`${p.name} `));
+              const small = document.createElement('small');
+              small.textContent = `${p.cat} · ${p.id}`;
+              elTip.appendChild(small);
+              elTip.style.opacity = '1';
+              cachedTipW = elTip.offsetWidth || 160;
+              cachedTipH = elTip.offsetHeight || 32;
+            } else {
+              elTip.style.opacity = '0';
+            }
           }
 
           if (hkey && PARTS[hkey]) {
-            const p = PARTS[hkey];
-            tip.replaceChildren();
-            tip.append(document.createTextNode(`${p.name} `));
-            const small = document.createElement('small');
-            small.textContent = `${p.cat} · ${p.id}`;
-            tip.appendChild(small);
-            tip.style.opacity = '1';
             positionTooltip(_lastMouseX, _lastMouseY);
-          } else {
-            tip.style.opacity = '0';
           }
         });
       });
@@ -1076,7 +1135,7 @@
         dragMoved = false;
         px = e.clientX;
         py = e.clientY;
-        tip.style.opacity = '0';
+        elTip.style.opacity = '0';
         hideHintOnInteraction();
       });
 
@@ -1229,13 +1288,10 @@
       // ═══════════════════════════════════════════════════════════════
       function updateCounter() {
         const count = seen.size;
-        const percent = (count / TOTAL_PARTS) * 100;
-        const circle = document.getElementById('progress-circle');
-        if (circle) {
-          const circumference = 2 * Math.PI * 16;
-          circle.style.strokeDasharray = `${(percent / 100) * circumference} ${circumference}`;
+        if (elProgressCircle) {
+          elProgressCircle.style.strokeDasharray = `${(count / TOTAL_PARTS) * CIRCUMFERENCE} ${CIRCUMFERENCE}`;
         }
-        document.getElementById('counter-text').textContent = `${count}/${TOTAL_PARTS}`;
+        elCounterText.textContent = `${count}/${TOTAL_PARTS}`;
       }
 
       // ═══════════════════════════════════════════════════════════════
@@ -1244,7 +1300,7 @@
       let hintHidden = false;
       function hideHintOnInteraction() {
         if (hintHidden) return;
-        document.getElementById('hint').style.opacity = '0';
+        elHint.style.opacity = '0';
         hintHidden = true;
       }
 
@@ -1255,8 +1311,8 @@
         }
       });
 
-      document.getElementById('panel').addEventListener('wheel', e => e.stopPropagation(), { passive: false });
-      document.getElementById('panel').addEventListener('touchmove', e => e.stopPropagation(), { passive: true });
+      elPanel.addEventListener('wheel', e => e.stopPropagation(), { passive: false });
+      elPanel.addEventListener('touchmove', e => e.stopPropagation(), { passive: true });
 
       let _resizeQueued = false;
       window.addEventListener('resize', () => {
@@ -1275,16 +1331,17 @@
       updateCounter();
 
       window.addEventListener('beforeunload', () => {
+        starG.dispose();
+        starMat.dispose();
+        HIGHLIGHT_ORANGE.dispose();
         envRT.dispose();
-        dracoLoader.dispose();
+        releaseDraco();
         renderer.dispose();
       });
 
       // ═══════════════════════════════════════════════════════════════
       // PANEL: CERRAR DESLIZANDO HACIA ABAJO (móvil)
       // ═══════════════════════════════════════════════════════════════
-      const panelEl = document.getElementById('panel');
-      const piEl = panelEl.querySelector('.pi');
       let startY = 0, currentY = 0, isDraggingPanel = false;
       let panelTransitionTimer = null;
 
@@ -1292,37 +1349,37 @@
         if (!isDraggingPanel || window.innerWidth > 768) return;
         isDraggingPanel = false;
         const deltaY = currentY - startY;
-        panelEl.style.transition = 'transform 0.44s cubic-bezier(0.16, 1, 0.3, 1)';
-        panelEl.style.transform = '';
+        elPanel.style.transition = 'transform 0.44s cubic-bezier(0.16, 1, 0.3, 1)';
+        elPanel.style.transform = '';
         if (shouldClose && deltaY > 100) closePanel();
         clearTimeout(panelTransitionTimer);
         panelTransitionTimer = setTimeout(() => {
-          panelEl.style.transition = '';
+          elPanel.style.transition = '';
         }, 440);
       }
 
-      panelEl.addEventListener('touchstart', e => {
-        if (window.innerWidth <= 768 && piEl.scrollTop <= 0) {
+      elPanel.addEventListener('touchstart', e => {
+        if (window.innerWidth <= 768 && elPi.scrollTop <= 0) {
           startY = currentY = e.touches[0].clientY;
           isDraggingPanel = true;
           clearTimeout(panelTransitionTimer);
-          panelEl.style.transition = 'none';
+          elPanel.style.transition = 'none';
         }
       }, { passive: true });
 
-      panelEl.addEventListener('touchmove', e => {
+      elPanel.addEventListener('touchmove', e => {
         if (!isDraggingPanel || window.innerWidth > 768) return;
         currentY = e.touches[0].clientY;
         const deltaY = currentY - startY;
         if (deltaY > 0) {
           if (e.cancelable) e.preventDefault();
-          panelEl.style.transform = `translateY(${deltaY}px)`;
+          elPanel.style.transform = `translate3d(0, ${deltaY}px, 0)`;
         }
       }, { passive: false });
 
-      panelEl.addEventListener('touchend', () => resetPanelSwipe(true));
-      panelEl.addEventListener('touchcancel', () => resetPanelSwipe(false));
-    })();
+      elPanel.addEventListener('touchend', () => resetPanelSwipe(true));
+      elPanel.addEventListener('touchcancel', () => resetPanelSwipe(false));
+    });
   </script>
 </body>
 </html>

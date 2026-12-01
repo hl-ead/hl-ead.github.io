@@ -193,6 +193,19 @@
       'use strict';
 
       // ═══════════════════════════════════════════════════════════════
+      // CONFIGURACIÓN VISUAL Y DE ENCUADRE (Ajustable rápidamente)
+      // ═══════════════════════════════════════════════════════════════
+      const VIEWER_CONFIG = {
+        exposure: 0.78,        // Brillo general (0.65 = más tenue, 1.0 = más brillante)
+        hemiIntensity: 0.55,   // Luz ambiental suave
+        sunIntensity: 0.85,    // Luz direccional principal
+        fillIntensity: 0.30,   // Luz de relleno secundaria
+        envIntensity: 0.25,    // Reflejos del entorno sobre superficies
+        desktopZoom: 13.5,     // Distancia base en escritorio
+        framedSpan: 15.2       // Ancho virtual para encuadrar todo el modelo en móvil/tablet
+      };
+
+      // ═══════════════════════════════════════════════════════════════
       // PARTS DATA
       // ═══════════════════════════════════════════════════════════════
       const PARTS = {
@@ -335,8 +348,8 @@
       const pzZoomVal = document.getElementById('pz-zoom-val');
 
       const HIGHLIGHT_ORANGE = new THREE.MeshStandardMaterial({
-        color: 0xff8c2a, roughness: .25, metalness: .4,
-        emissive: 0xff8c2a, emissiveIntensity: .35
+        color: 0xff8c2a, roughness: .3, metalness: .35,
+        emissive: 0xff8c2a, emissiveIntensity: .3
       });
 
       let selectedKey = null;
@@ -358,7 +371,7 @@
       renderer.shadowMap.enabled = false;
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.05;
+      renderer.toneMappingExposure = VIEWER_CONFIG.exposure;
       renderer.domElement.style.position = 'fixed';
       renderer.domElement.style.inset = '0';
       renderer.domElement.style.zIndex = '1';
@@ -390,14 +403,24 @@
       envBoxMat.dispose();
       pmremGenerator.dispose();
 
-      const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 500);
+      const CAM_FOV = 40;
+      const HALF_VFOV_TAN = Math.tan((CAM_FOV * 0.5 * Math.PI) / 180);
+      const camera = new THREE.PerspectiveCamera(CAM_FOV, innerWidth / innerHeight, 0.1, 500);
 
-      const ZOOM_MIN = isMobile ? 12 : 8.5;
-      const ZOOM_MAX = isMobile ? 36 : 30;
-      const CAM_INIT = isMobile ? 19.5 : 13.5;
-      let targetZoom = CAM_INIT;
-      camera.position.set(0, 1.8, CAM_INIT);
+      function calcInitialZoom(aspect) {
+        const safeAspect = Math.max(aspect || 1, 0.42);
+        const fitDist = (VIEWER_CONFIG.framedSpan * 0.5) / (HALF_VFOV_TAN * safeAspect);
+        return Math.min(42, Math.max(VIEWER_CONFIG.desktopZoom, fitDist));
+      }
+
+      let zoomMin = isMobile ? 10 : 8.5;
+      let camInit = calcInitialZoom(innerWidth / innerHeight);
+      let zoomMax = Math.max(36, Math.round(camInit * 1.45));
+      let userAdjustedZoom = false;
+
+      camera.position.set(0, 1.8, camInit);
       camera.lookAt(0, 0, 0);
+      let targetZoom = camera.position.length();
 
       // Stars
       const starG = new THREE.BufferGeometry();
@@ -410,16 +433,16 @@
       });
       scene.add(new THREE.Points(starG, starMat));
 
-      // Iluminación consolidada (3 luces + IBL para menor carga en fragment shader)
-      const hemi = new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 0.95);
+      // Iluminación calibrada para evitar sobreexposición
+      const hemi = new THREE.HemisphereLight(0xf8fafc, 0x1e293b, VIEWER_CONFIG.hemiIntensity);
       hemi.position.set(0, 20, 0);
       scene.add(hemi);
 
-      const sun = new THREE.DirectionalLight(0xfffbeb, 1.25);
+      const sun = new THREE.DirectionalLight(0xfffbeb, VIEWER_CONFIG.sunIntensity);
       sun.position.set(12, 16, 10);
       scene.add(sun);
 
-      const fill = new THREE.DirectionalLight(0x93c5fd, 0.5);
+      const fill = new THREE.DirectionalLight(0x93c5fd, VIEWER_CONFIG.fillIntensity);
       fill.position.set(-10, -4, -8);
       scene.add(fill);
 
@@ -620,8 +643,8 @@
         if (!srcMat) {
           return new THREE.MeshStandardMaterial({
             color: 0x94a3b8,
-            roughness: 0.55,
-            metalness: 0.1,
+            roughness: 0.62,
+            metalness: 0.08,
             vertexColors: hasVertexColors,
             side: useFrontSide ? THREE.FrontSide : THREE.DoubleSide
           });
@@ -633,13 +656,13 @@
         const mat = srcMat.clone();
         if (hasVertexColors) mat.vertexColors = true;
         if ('roughness' in mat) {
-          mat.roughness = Math.max(typeof mat.roughness === 'number' ? mat.roughness : 0.55, 0.52);
+          mat.roughness = Math.max(typeof mat.roughness === 'number' ? mat.roughness : 0.62, 0.58);
         }
         if ('metalness' in mat) {
-          mat.metalness = Math.min(typeof mat.metalness === 'number' ? mat.metalness : 0.1, 0.18);
+          mat.metalness = Math.min(typeof mat.metalness === 'number' ? mat.metalness : 0.08, 0.14);
         }
         if ('envMapIntensity' in mat) {
-          mat.envMapIntensity = 0.45;
+          mat.envMapIntensity = VIEWER_CONFIG.envIntensity;
         }
         if (mat.opacity === 0) {
           mat.opacity = 1;
@@ -686,7 +709,6 @@
             triCount = Math.floor((idx ? idx.count : (pos ? pos.count : 0)) / 3);
           }
 
-          // Evita doble sombreado GPU en mallas densas (bobinas) manteniendo DoubleSide en piezas delgadas
           const useFrontSide = triCount > 3000;
           const hasVertexColors = Boolean(child.geometry && child.geometry.attributes && child.geometry.attributes.color);
           if (Array.isArray(child.material)) {
@@ -795,7 +817,6 @@
         releaseDraco();
       }
 
-      // Descarga paralela del modelo HD para evitar cascada de red tras el low-poly
       const hdBufferPromise = typeof window.fetch === 'function'
         ? fetch('gauss_cannon.glb').then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null)
         : Promise.resolve(null);
@@ -828,7 +849,6 @@
         });
       }
 
-      // 1) Cargar y pintar primero el modelo liviano; 2) Parsear el HD ya descargado
       gltfLoader.load('gauss_cannon_low.glb', gltf => {
         const lowRoot = gltf.scene;
         prepararModelo(lowRoot, true);
@@ -1035,7 +1055,7 @@
       });
 
       // ═══════════════════════════════════════════════════════════════
-      // RAYCASTER & TOOLTIP (Acelerado con translate3d sin reflow)
+      // RAYCASTER & TOOLTIP
       // ═══════════════════════════════════════════════════════════════
       const ray = new THREE.Raycaster();
       const mouse = new THREE.Vector2();
@@ -1168,7 +1188,8 @@
 
       window.addEventListener('wheel', e => {
         if (!isSceneTarget(e.target)) return;
-        targetZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, targetZoom * (1 + e.deltaY * 0.001)));
+        userAdjustedZoom = true;
+        targetZoom = Math.max(zoomMin, Math.min(zoomMax, targetZoom * (1 + e.deltaY * 0.001)));
         requestRender();
         hideHintOnInteraction();
       }, { passive: true });
@@ -1187,11 +1208,14 @@
         } else if (e.key === 'ArrowDown') {
           targetRotX = Math.max(-1.2, Math.min(1.2, targetRotX + tiltStep));
         } else if (e.key === '+' || e.key === '=') {
-          targetZoom = Math.max(ZOOM_MIN, targetZoom * 0.9);
+          userAdjustedZoom = true;
+          targetZoom = Math.max(zoomMin, targetZoom * 0.9);
         } else if (e.key === '-' || e.key === '_') {
-          targetZoom = Math.min(ZOOM_MAX, targetZoom * 1.1);
+          userAdjustedZoom = true;
+          targetZoom = Math.min(zoomMax, targetZoom * 1.1);
         } else if (e.key === '0') {
-          targetZoom = CAM_INIT;
+          userAdjustedZoom = false;
+          targetZoom = camInit;
           targetRotX = 0;
           targetRotY = 0.3;
         } else {
@@ -1254,7 +1278,8 @@
             e.touches[0].clientY - e.touches[1].clientY
           );
           if (d > 0 && pinchDist > 0) {
-            targetZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, targetZoom * (pinchDist / d)));
+            userAdjustedZoom = true;
+            targetZoom = Math.max(zoomMin, Math.min(zoomMax, targetZoom * (pinchDist / d)));
             requestRender();
           }
           pinchDist = d;
@@ -1320,9 +1345,18 @@
         _resizeQueued = true;
         requestAnimationFrame(() => {
           _resizeQueued = false;
-          camera.aspect = innerWidth / innerHeight;
+          const aspect = innerWidth / innerHeight;
+          camera.aspect = aspect;
           camera.updateProjectionMatrix();
           renderer.setSize(innerWidth, innerHeight);
+
+          camInit = calcInitialZoom(aspect);
+          zoomMax = Math.max(36, Math.round(camInit * 1.45));
+          if (!userAdjustedZoom) {
+            targetZoom = camInit;
+          } else {
+            targetZoom = Math.max(zoomMin, Math.min(zoomMax, targetZoom));
+          }
           requestRender();
         });
       });

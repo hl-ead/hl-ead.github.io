@@ -9,6 +9,7 @@
   <meta name="theme-color" content="#0f172a">
   <title>HL-EAD · Cañón de Gauss</title>
   <link rel="icon" href="Imagenes/icono.png" type="image/png">
+  <link rel="preload" href="gauss_cannon_low.glb" as="fetch" crossorigin>
   <link rel="stylesheet" href="styles.css">
 
   <!-- Google tag (gtag.js) -->
@@ -274,8 +275,10 @@
       const TOTAL_PARTS = Object.keys(PARTS).length;
 
       // ═══════════════════════════════════════════════════════════════
-      // MESH GROUPS
+      // MESH GROUPS & MESHES TO SPLIT
       // ═══════════════════════════════════════════════════════════════
+      const MESHES_TO_SPLIT = new Set(["node4", "mesh0_9", "node1", "mesh0_7"]);
+
       const MESH_GROUPS = {
         "Modulo_de_Sensores-3": ["node4__sub2", "mesh0_14"],
         "Modulo_de_Sensores-4": ["node4__sub1", "mesh0_11"],
@@ -297,7 +300,7 @@
       });
 
       // ═══════════════════════════════════════════════════════════════
-      // HIGHLIGHT MATERIAL & INTERACTION STATE
+      // HIGHLIGHT MATERIAL (NARANJA) & INTERACTION STATE
       // ═══════════════════════════════════════════════════════════════
       const HIGHLIGHT_ORANGE = new THREE.MeshStandardMaterial({
         color: 0xff8c2a, roughness: .25, metalness: .4,
@@ -311,11 +314,16 @@
       // ═══════════════════════════════════════════════════════════════
       // THREE.JS SETUP
       // ═══════════════════════════════════════════════════════════════
-      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      const isMobile = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
+
+      const renderer = new THREE.WebGLRenderer({
+        antialias: !isMobile,
+        alpha: true,
+        powerPreference: 'high-performance'
+      });
       renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.25 : 1.5));
+      renderer.shadowMap.enabled = false;
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.05;
@@ -332,10 +340,7 @@
       );
       document.body.appendChild(renderer.domElement);
 
-      const isMobile = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
       if (isMobile) {
-        renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-        renderer.shadowMap.enabled = false;
         const hintText = document.getElementById('hint-text');
         if (hintText) hintText.textContent = 'Toca un componente para inspeccionarlo · Desliza para rotar';
       }
@@ -359,19 +364,21 @@
       const ZOOM_MIN = isMobile ? 12 : 8.5;
       const ZOOM_MAX = isMobile ? 36 : 30;
       const CAM_INIT = isMobile ? 19.5 : 13.5;
+      let targetZoom = CAM_INIT;
       camera.position.set(0, 1.8, CAM_INIT);
       camera.lookAt(0, 0, 0);
 
       // Stars
       const starG = new THREE.BufferGeometry();
-      const spos = new Float32Array(2400);
-      for (let i = 0; i < 2400; i++) spos[i] = (Math.random() - 0.5) * 300;
+      const starCount = isMobile ? 450 : 750;
+      const spos = new Float32Array(starCount * 3);
+      for (let i = 0; i < spos.length; i++) spos[i] = (Math.random() - 0.5) * 300;
       starG.setAttribute('position', new THREE.BufferAttribute(spos, 3));
       scene.add(new THREE.Points(starG, new THREE.PointsMaterial({
         color: 0xffffff, size: .12, transparent: true, opacity: .6
       })));
 
-      scene.add(new THREE.AmbientLight(0xffffff, 0.52));
+      scene.add(new THREE.AmbientLight(0xffffff, 0.55));
 
       const hemi = new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 0.65);
       hemi.position.set(0, 20, 0);
@@ -379,10 +386,6 @@
 
       const sun = new THREE.DirectionalLight(0xfffbeb, 1.15);
       sun.position.set(12, 16, 10);
-      sun.castShadow = !isMobile;
-      sun.shadow.mapSize.width = isMobile ? 512 : 1024;
-      sun.shadow.mapSize.height = isMobile ? 512 : 1024;
-      sun.shadow.bias = -0.0005;
       scene.add(sun);
 
       const fill = new THREE.DirectionalLight(0x93c5fd, 0.45);
@@ -398,10 +401,54 @@
       scene.add(pt2);
 
       // ═══════════════════════════════════════════════════════════════
-      // MODEL LOADING & SUBDIVISIÓN TOPOLÓGICA
+      // RENDER BAJO DEMANDA + INERCIA SUAVE
+      // ═══════════════════════════════════════════════════════════════
+      let targetRotX = 0;
+      let targetRotY = 0.3;
+      let renderScheduled = false;
+      let matrixDirty = true;
+
+      function requestRender() {
+        if (renderScheduled) return;
+        renderScheduled = true;
+        requestAnimationFrame(renderFrame);
+      }
+
+      function renderFrame() {
+        renderScheduled = false;
+        let moving = false;
+
+        const dRotX = targetRotX - model.rotation.x;
+        const dRotY = targetRotY - model.rotation.y;
+        if (Math.abs(dRotX) > 0.0005 || Math.abs(dRotY) > 0.0005) {
+          model.rotation.x += dRotX * 0.22;
+          model.rotation.y += dRotY * 0.22;
+          matrixDirty = true;
+          moving = true;
+        } else if (dRotX !== 0 || dRotY !== 0) {
+          model.rotation.x = targetRotX;
+          model.rotation.y = targetRotY;
+          matrixDirty = true;
+        }
+
+        const curZoom = camera.position.length();
+        const dZoom = targetZoom - curZoom;
+        if (Math.abs(dZoom) > 0.005) {
+          camera.position.setLength(curZoom + dZoom * 0.22);
+          moving = true;
+        }
+
+        renderer.render(scene, camera);
+        if (moving) requestRender();
+      }
+
+      // ═══════════════════════════════════════════════════════════════
+      // MODEL LOADING & SUBDIVISIÓN TOPOLÓGICA SELECTIVA
       // ═══════════════════════════════════════════════════════════════
       const model = new THREE.Group();
+      model.rotation.set(0, 0.3, 0);
       scene.add(model);
+
       const clickables = [];
       const clickablesByKey = {};
       const _meshList = [];
@@ -422,6 +469,7 @@
         };
       }
 
+      // type: 'js' ejecuta Draco en Web Worker sin requerir 'wasm-unsafe-eval' en la CSP
       const dracoLoader = new THREE.DRACOLoader();
       dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
       dracoLoader.setDecoderConfig({ type: 'js' });
@@ -461,7 +509,7 @@
         for (let t = 0; t < triCount; t++) {
           for (let k = 0; k < 3; k++) {
             const vIdx = getIdx(t * 3 + k);
-            const key = `${Math.round(pos.getX(vIdx) * 1e4)}_${Math.round(pos.getY(vIdx) * 1e4)}_${Math.round(pos.getZ(vIdx) * 1e4)}`;
+            const key = `${Math.round(pos.getX(vIdx) * 1e3)}_${Math.round(pos.getY(vIdx) * 1e3)}_${Math.round(pos.getZ(vIdx) * 1e3)}`;
             const prevTri = vertexToTri.get(key);
             if (prevTri !== undefined) union(t, prevTri);
             else vertexToTri.set(key, t);
@@ -491,15 +539,13 @@
           group.add(mesh.children[0]);
         }
 
-        const nonIndexed = index ? geo.toNonIndexed() : geo;
-        const attrNames = Object.keys(nonIndexed.attributes);
+        const attrNames = Object.keys(geo.attributes);
 
         const sortedIslands = Array.from(islands.values()).map(tris => {
           let sumX = 0;
-          const srcPos = nonIndexed.attributes.position;
           for (let i = 0; i < tris.length; i++) {
-            const base = tris[i] * 3;
-            sumX += srcPos.getX(base) + srcPos.getX(base + 1) + srcPos.getX(base + 2);
+            const t = tris[i] * 3;
+            sumX += pos.getX(getIdx(t)) + pos.getX(getIdx(t + 1)) + pos.getX(getIdx(t + 2));
           }
           return { tris, meanX: sumX / (tris.length * 3) };
         }).sort((a, b) => a.meanX - b.meanX);
@@ -510,15 +556,26 @@
           const outVerts = tris.length * 3;
 
           attrNames.forEach(name => {
-            const src = nonIndexed.attributes[name];
+            const src = geo.attributes[name];
             const itemSize = src.itemSize;
-            const arr = new src.array.constructor(outVerts * itemSize);
+            const normScale = src.normalized
+              ? (src.array instanceof Int8Array ? 1 / 127
+                : src.array instanceof Uint8Array ? 1 / 255
+                : src.array instanceof Int16Array ? 1 / 32767
+                : src.array instanceof Uint16Array ? 1 / 65535 : 1)
+              : 1;
+            const arr = new Float32Array(outVerts * itemSize);
             for (let i = 0; i < tris.length; i++) {
-              const srcOffset = tris[i] * 3 * itemSize;
-              const dstOffset = i * 3 * itemSize;
-              arr.set(src.array.subarray(srcOffset, srcOffset + 3 * itemSize), dstOffset);
+              for (let k = 0; k < 3; k++) {
+                const vIdx = getIdx(tris[i] * 3 + k);
+                const dst = (i * 3 + k) * itemSize;
+                arr[dst] = src.getX(vIdx) * normScale;
+                if (itemSize >= 2) arr[dst + 1] = src.getY(vIdx) * normScale;
+                if (itemSize >= 3) arr[dst + 2] = src.getZ(vIdx) * normScale;
+                if (itemSize >= 4) arr[dst + 3] = src.getW(vIdx) * normScale;
+              }
             }
-            subGeo.setAttribute(name, new THREE.BufferAttribute(arr, itemSize, src.normalized));
+            subGeo.setAttribute(name, new THREE.BufferAttribute(arr, itemSize));
           });
 
           if (!subGeo.attributes.normal) subGeo.computeVertexNormals();
@@ -530,7 +587,6 @@
           group.add(subMesh);
         });
 
-        if (index) nonIndexed.dispose();
         if (mesh.parent) {
           mesh.parent.add(group);
           mesh.parent.remove(mesh);
@@ -563,6 +619,11 @@
         if ('envMapIntensity' in mat) {
           mat.envMapIntensity = 0.45;
         }
+        if (mat.opacity === 0) {
+          mat.opacity = 1;
+          mat.transparent = false;
+        }
+        mat.visible = true;
         mat.side = THREE.DoubleSide;
         mat.needsUpdate = true;
 
@@ -570,22 +631,26 @@
         return mat;
       }
 
-      function prepararModelo(root) {
-        // Base de montaje apoyada abajo (-Y) y LEDs apuntando verticalmente hacia arriba (+Y)
+      function prepararModelo(root, isLowPoly) {
         root.rotation.set(-Math.PI / 2, Math.PI, 0);
         root.updateMatrixWorld(true);
 
-        const originalMeshes = [];
-        root.traverse(child => {
-          if (child.isMesh) originalMeshes.push(child);
-        });
-        originalMeshes.forEach(mesh => splitMeshIslands(mesh));
+        if (!isLowPoly) {
+          const targetMeshes = [];
+          root.traverse(child => {
+            if (child.isMesh && MESHES_TO_SPLIT.has((child.name || '').trim().toLowerCase())) {
+              targetMeshes.push(child);
+            }
+          });
+          targetMeshes.forEach(mesh => splitMeshIslands(mesh));
+          root.updateMatrixWorld(true);
+        }
 
-        root.updateMatrixWorld(true);
         const matCache = new Map();
 
         root.traverse(child => {
           if (!child.isMesh) return;
+          child.visible = true;
 
           if (child.geometry) {
             if (!child.geometry.attributes.normal) {
@@ -601,18 +666,19 @@
           } else {
             child.material = calibrateImportedMaterial(child.material, hasVertexColors, matCache);
           }
-
-          child.castShadow = !isMobile;
-          child.receiveShadow = !isMobile;
         });
 
         root.updateMatrixWorld(true);
         const box = new THREE.Box3().setFromObject(root);
         const center = box.getCenter(new THREE.Vector3());
         const maxDim = Math.max(...box.getSize(new THREE.Vector3()).toArray());
-        const scale = maxDim > 0 ? 12 / maxDim : 1;
+        const scale = Number.isFinite(maxDim) && maxDim > 0 ? 12 / maxDim : 1;
         root.scale.setScalar(scale);
-        root.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
+        root.position.set(
+          Number.isFinite(center.x) ? -center.x * scale : 0,
+          Number.isFinite(center.y) ? -center.y * scale : 0,
+          Number.isFinite(center.z) ? -center.z * scale : 0
+        );
       }
 
       function disposeModel(root) {
@@ -651,6 +717,7 @@
         list.forEach(c => {
           c.mesh.material = on ? HIGHLIGHT_ORANGE : c.origMat;
         });
+        requestRender();
       }
 
       function conectarClickables(root) {
@@ -671,27 +738,28 @@
         });
 
         refreshMeshList();
+        matrixDirty = true;
         if (selectedKey && clickablesByKey[selectedKey]) {
           setHighlight(selectedKey, true);
         }
+        requestRender();
       }
 
-      function loadModel(url, onSuccess, onError) {
+      function loadModel(url, isLowPoly, onSuccess, onError) {
         gltfLoader.load(url, gltf => {
           const root = gltf.scene;
-          prepararModelo(root);
+          prepararModelo(root, isLowPoly);
           onSuccess(root);
         }, null, onError);
       }
 
       let activeLowRoot = null;
       let hdStarted = false;
-      model.rotation.y = 0.3;
 
       function startHDLoad() {
         if (hdStarted) return;
         hdStarted = true;
-        loadModel('gauss_cannon.glb', hdRoot => {
+        loadModel('gauss_cannon.glb', false, hdRoot => {
           if (activeLowRoot) {
             model.remove(activeLowRoot);
             disposeModel(activeLowRoot);
@@ -703,12 +771,13 @@
       }
 
       // Carga progresiva: low-poly primero, luego HD lo reemplaza
-      loadModel('gauss_cannon_low.glb', lowRoot => {
+      loadModel('gauss_cannon_low.glb', true, lowRoot => {
         activeLowRoot = lowRoot;
         model.add(lowRoot);
-        model.rotation.y = 0.3;
+        model.rotation.y = targetRotY = 0.3;
         conectarClickables(lowRoot);
-        requestAnimationFrame(() => requestAnimationFrame(startHDLoad));
+        renderer.render(scene, camera);
+        setTimeout(startHDLoad, 80);
       }, err => {
         console.warn('Modelo liviano no disponible:', err?.message || err);
         startHDLoad();
@@ -932,7 +1001,10 @@
 
       function doRaycast() {
         if (_meshList.length === 0 && clickables.length > 0) refreshMeshList();
-        model.updateMatrixWorld(true);
+        if (matrixDirty) {
+          model.updateMatrixWorld(true);
+          matrixDirty = false;
+        }
         ray.setFromCamera(mouse, camera);
         return ray.intersectObjects(_meshList, false);
       }
@@ -958,7 +1030,7 @@
       let _lastMouseX = 0, _lastMouseY = 0;
 
       window.addEventListener('mousemove', e => {
-        if (isMobile) return;
+        if (isMobile || drag) return;
         _lastMouseX = e.clientX;
         _lastMouseY = e.clientY;
         updateMouse(e.clientX, e.clientY);
@@ -967,7 +1039,7 @@
         _mouseMoveQueued = true;
         requestAnimationFrame(() => {
           _mouseMoveQueued = false;
-          if (_meshList.length === 0) return;
+          if (_meshList.length === 0 || drag) return;
           const hits = doRaycast();
           const hkey = hits.length ? hits[0].object.userData.partKey : null;
 
@@ -1004,6 +1076,7 @@
         dragMoved = false;
         px = e.clientX;
         py = e.clientY;
+        tip.style.opacity = '0';
         hideHintOnInteraction();
       });
 
@@ -1012,10 +1085,11 @@
         const dx = e.clientX - px;
         const dy = e.clientY - py;
         if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragMoved = true;
-        model.rotation.y += dx * 0.008;
-        model.rotation.x = Math.max(-1.2, Math.min(1.2, model.rotation.x + dy * 0.006));
+        targetRotY += dx * 0.008;
+        targetRotX = Math.max(-1.2, Math.min(1.2, targetRotX + dy * 0.006));
         px = e.clientX;
         py = e.clientY;
+        requestRender();
       });
 
       window.addEventListener('mouseup', e => {
@@ -1035,38 +1109,39 @@
 
       window.addEventListener('wheel', e => {
         if (!isSceneTarget(e.target)) return;
-        camera.position.multiplyScalar(1 + e.deltaY * 0.001);
-        camera.position.clampLength(ZOOM_MIN, ZOOM_MAX);
+        targetZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, targetZoom * (1 + e.deltaY * 0.001)));
+        requestRender();
         hideHintOnInteraction();
       }, { passive: true });
 
       renderer.domElement.addEventListener('keydown', e => {
-        const rotStep = 0.12;
-        const tiltStep = 0.08;
+        const rotStep = 0.14;
+        const tiltStep = 0.1;
         let handled = true;
 
         if (e.key === 'ArrowLeft') {
-          model.rotation.y -= rotStep;
+          targetRotY -= rotStep;
         } else if (e.key === 'ArrowRight') {
-          model.rotation.y += rotStep;
+          targetRotY += rotStep;
         } else if (e.key === 'ArrowUp') {
-          model.rotation.x = Math.max(-1.2, Math.min(1.2, model.rotation.x - tiltStep));
+          targetRotX = Math.max(-1.2, Math.min(1.2, targetRotX - tiltStep));
         } else if (e.key === 'ArrowDown') {
-          model.rotation.x = Math.max(-1.2, Math.min(1.2, model.rotation.x + tiltStep));
+          targetRotX = Math.max(-1.2, Math.min(1.2, targetRotX + tiltStep));
         } else if (e.key === '+' || e.key === '=') {
-          camera.position.multiplyScalar(0.9).clampLength(ZOOM_MIN, ZOOM_MAX);
+          targetZoom = Math.max(ZOOM_MIN, targetZoom * 0.9);
         } else if (e.key === '-' || e.key === '_') {
-          camera.position.multiplyScalar(1.1).clampLength(ZOOM_MIN, ZOOM_MAX);
+          targetZoom = Math.min(ZOOM_MAX, targetZoom * 1.1);
         } else if (e.key === '0') {
-          camera.position.set(0, 1.8, CAM_INIT);
-          camera.lookAt(0, 0, 0);
-          model.rotation.set(0, 0.3, 0);
+          targetZoom = CAM_INIT;
+          targetRotX = 0;
+          targetRotY = 0.3;
         } else {
           handled = false;
         }
 
         if (handled) {
           e.preventDefault();
+          requestRender();
           hideHintOnInteraction();
         }
       });
@@ -1108,10 +1183,11 @@
 
           const dx = e.touches[0].clientX - tpx;
           const dy = e.touches[0].clientY - tpy;
-          model.rotation.y += dx * 0.008;
-          model.rotation.x = Math.max(-1.2, Math.min(1.2, model.rotation.x + dy * 0.006));
+          targetRotY += dx * 0.008;
+          targetRotX = Math.max(-1.2, Math.min(1.2, targetRotX + dy * 0.006));
           tpx = e.touches[0].clientX;
           tpy = e.touches[0].clientY;
+          requestRender();
         } else if (e.touches.length === 2) {
           touchMoved = true;
           const d = Math.hypot(
@@ -1119,8 +1195,8 @@
             e.touches[0].clientY - e.touches[1].clientY
           );
           if (d > 0 && pinchDist > 0) {
-            camera.position.multiplyScalar(pinchDist / d);
-            camera.position.clampLength(ZOOM_MIN, ZOOM_MAX);
+            targetZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, targetZoom * (pinchDist / d)));
+            requestRender();
           }
           pinchDist = d;
         }
@@ -1191,25 +1267,11 @@
           camera.aspect = innerWidth / innerHeight;
           camera.updateProjectionMatrix();
           renderer.setSize(innerWidth, innerHeight);
+          requestRender();
         });
       });
 
-      // ═══════════════════════════════════════════════════════════════
-      // ANIMATION LOOP
-      // ═══════════════════════════════════════════════════════════════
-      const clock = new THREE.Clock();
-
-      function animate() {
-        requestAnimationFrame(animate);
-        const t = clock.getElapsedTime();
-
-        pt1.intensity = 0.25 + 0.05 * Math.sin(t * 1.7);
-        pt2.intensity = 0.2 + 0.04 * Math.sin(t * 2.3 + 1);
-
-        renderer.render(scene, camera);
-      }
-      animate();
-
+      requestRender();
       updateCounter();
 
       window.addEventListener('beforeunload', () => {

@@ -193,7 +193,7 @@
       'use strict';
 
       // ═══════════════════════════════════════════════════════════════
-      // CONFIGURACIÓN VISUAL Y DE ENCUADRE (Ajustable rápidamente)
+      // CONFIGURACIÓN VISUAL Y DE ENCUADRE
       // ═══════════════════════════════════════════════════════════════
       const VIEWER_CONFIG = {
         exposure: 0.78,        // Brillo general (0.65 = más tenue, 1.0 = más brillante)
@@ -202,7 +202,7 @@
         fillIntensity: 0.30,   // Luz de relleno secundaria
         envIntensity: 0.25,    // Reflejos del entorno sobre superficies
         desktopZoom: 13.5,     // Distancia base en escritorio
-        framedSpan: 15.2       // Ancho virtual para encuadrar todo el modelo en móvil/tablet
+        framedSpan: 14.2       // Ancho virtual para encuadrar todo el modelo con nitidez
       };
 
       // ═══════════════════════════════════════════════════════════════
@@ -357,17 +357,17 @@
       const seen = new Set();
 
       // ═══════════════════════════════════════════════════════════════
-      // THREE.JS SETUP
+      // THREE.JS SETUP (MSAA y DPR 2 en móvil/escritorio para máxima nitidez)
       // ═══════════════════════════════════════════════════════════════
       const isMobile = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
 
       const renderer = new THREE.WebGLRenderer({
-        antialias: !isMobile,
+        antialias: true,
         alpha: true,
         powerPreference: 'high-performance'
       });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.25 : 1.5));
       renderer.shadowMap.enabled = false;
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -384,6 +384,9 @@
         'Modelo 3D interactivo del Cañón de Gauss HL-EAD. Usa las flechas para rotar, + y - para acercar o alejar, y 0 para restablecer la vista.'
       );
       document.body.appendChild(renderer.domElement);
+
+      const MAX_ANISOTROPY = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+      const TEXTURE_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'];
 
       if (isMobile && elHintText) {
         elHintText.textContent = 'Toca un componente para inspeccionarlo · Desliza para rotar';
@@ -410,7 +413,7 @@
       function calcInitialZoom(aspect) {
         const safeAspect = Math.max(aspect || 1, 0.42);
         const fitDist = (VIEWER_CONFIG.framedSpan * 0.5) / (HALF_VFOV_TAN * safeAspect);
-        return Math.min(42, Math.max(VIEWER_CONFIG.desktopZoom, fitDist));
+        return Math.min(40, Math.max(VIEWER_CONFIG.desktopZoom, fitDist));
       }
 
       let zoomMin = isMobile ? 10 : 8.5;
@@ -663,6 +666,15 @@
         }
         if ('envMapIntensity' in mat) {
           mat.envMapIntensity = VIEWER_CONFIG.envIntensity;
+        }
+        if (MAX_ANISOTROPY > 1) {
+          for (let i = 0; i < TEXTURE_SLOTS.length; i++) {
+            const tex = mat[TEXTURE_SLOTS[i]];
+            if (tex && tex.isTexture) {
+              tex.anisotropy = MAX_ANISOTROPY;
+              tex.needsUpdate = true;
+            }
+          }
         }
         if (mat.opacity === 0) {
           mat.opacity = 1;
@@ -1348,6 +1360,7 @@
           const aspect = innerWidth / innerHeight;
           camera.aspect = aspect;
           camera.updateProjectionMatrix();
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
           renderer.setSize(innerWidth, innerHeight);
 
           camInit = calcInitialZoom(aspect);
